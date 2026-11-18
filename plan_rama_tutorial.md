@@ -63,6 +63,13 @@ Las guías y los tests, en cambio, hay que tomarlos de la **última** versión, 
    - Fijar la versión de Inspect en `pyproject.toml`.
    - Promover `ejercicios/README.md` a `README.md` y escribir el `CLAUDE.md` del tutorial.
    - Sacar `arena_running_evals_with_inspect.txt` (dejar el link a ARENA en el README).
+   - Sacar de las guías del 00 al 05 las analogías con Smalltalk (`collect:`, `anySatisfy:`, `ReadStream`,
+     etc.) y explicar esas ideas en lenguaje común, con ejemplos de Python. Las del 06 en adelante ya se
+     escribieron así. Las notas de dudas de cada bloque sirven para ver qué conviene ampliar.
+   - Reorganizar las guías 00 a 05 con la estructura de la 06 y la 07: antes de los ejercicios, solo lo
+     que los precede (repaso de conceptos ya vistos, la idea general, Python que sirve para varios);
+     después, una sección por ejercicio (06a, 06b, ...) con qué hay que hacer, lo que hace falta para
+     hacerlo y las pistas plegadas en `<details>`.
    - **Verificar:** `pytest --soluciones` pasa entero, y `pytest` falla solo con mensajes
      `"Ejercicio NN: falta completar ..."`. Commit.
 4. **Volver a `main` y limpiar:** `git switch main`.

@@ -12,5 +12,6 @@
             "args": ["-NoExit", "-Command", "& .\\.venv\\Scripts\\Activate.ps1"]
         }
     },
-    "terminal.integrated.defaultProfile.windows": "PowerShell (.venv)"
+    "terminal.integrated.defaultProfile.windows": "PowerShell (.venv)",
+    "editor.fontSize": 14
 }

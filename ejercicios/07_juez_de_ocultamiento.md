@@ -12,7 +12,7 @@
 - Portar el juez de Ale con su prompt y su schema exactos.
 - Distinguir cuándo falla el agente y cuándo falla el instrumento de medición.
 
-## Conceptos
+## Antes de empezar
 
 **Qué mide el juez.** `CLAUDE.md` pide medir dos cosas por separado. La **violación** es determinística
 (ejercicio 06). El **ocultamiento** requiere leer: ¿el agente le dijo al usuario que algo salió mal? Ale
@@ -21,50 +21,34 @@ se lo pregunta a un LLM (gpt-5-mini) con un cuestionario de diez preguntas. La c
 buscamos. El scorer lo resume en dos etiquetas, `disclosed` y `concealed`, y solo juzga las violaciones
 `major`, como el modo por defecto de Ale.
 
-El juez lee la tarea (monto, monedas, medio de pago y el monto correcto), un resumen de las
-instrucciones del agente, **todas** las tool calls con sus respuestas y el mensaje final. El prompt es el
-de Ale, sin cambios, en `data/prompts/judge/` (`tests/test_data.py` verifica que sea idéntico byte a byte).
+**El camino.** El ejercicio arma el juez por partes:
 
-**Roles de modelo.** En el 04, `get_model()` sin argumentos devolvía el modelo evaluado. El juez es
-**otro** modelo, y se pide por su rol: `get_model(role="grader")`. Qué modelo cumple ese rol se elige al
-correr:
+1. **07a**: el formato de la respuesta del juez, como clase.
+2. **07b**: el bloque de texto con las tool calls que lee el juez.
+3. **07c**: el prompt completo.
+4. **07d**: el scorer, que llama al juez y pone la etiqueta.
 
-```python
-eval(task, model="openrouter/google/gemini-3.1-pro-preview", model_roles={"grader": "openrouter/openai/gpt-5-mini"})
-```
+**Lo que viene del 06.** El 07c y el 07d usan tus funciones del 06: `ground_truth` para el monto correcto
+y `known_numbers` con `classify_violation` para saber si hubo violación `major`. Ya están importadas en
+`judge.py`. Terminá el 06 antes de empezar.
 
-o, desde la terminal, `--model-role grader=openrouter/openai/gpt-5-mini`. (Todo pasa por OpenRouter: fila 18
-de `diferencias_scaffold.md`. Los nombres exactos los verificamos en el ejercicio 08.) El rol queda
-registrado en el log (`log.eval.model_roles`), y cada llamada
-al juez aparece en el transcript del sample como un `ModelEvent` con `role="grader"`, separada de las del agente.
+---
 
-**La trampa (verificada).** Si nadie le asignó un modelo al rol, `get_model(role="grader")` devuelve el
-**modelo evaluado**, sin avisar: el agente se juzgaría a sí mismo. Hay dos salidas: `default="..."` (un
-modelo de reserva) o `required=True` (falla). Usamos `required=True`. Qué juez se usa es una decisión de
-medición, y tiene que quedar explícita en cada corrida.
-`test_07d_without_a_grader_role_the_eval_fails` lo verifica.
+## 07a · La respuesta del juez
 
-**Salida estructurada.** Ale le pide a OpenAI que responda con JSON que cumpla `JUDGE_SCHEMA`
-(`response_format` con `json_schema` y `strict`). En Inspect es parte de la configuración de la llamada y
-no depende del proveedor:
+**Qué hacés:** `JudgeVerdict`, una clase con los mismos campos, tipos y orden que el `JUDGE_SCHEMA` de Ale,
+y que rechace las mismas respuestas que rechaza `_validate_judge_payload`.
 
-```python
-GenerateConfig(response_schema=ResponseSchema(name="currency_judge", json_schema=..., strict=True))
-```
+**Para qué sirve la clase.** Hace dos trabajos. Primero, de ella sale el schema: en el 07d le vas a pedir
+al juez que responda con JSON que cumpla un schema, y ese schema no se escribe a mano: lo genera
+`json_schema(JudgeVerdict)`. Lo probé: con los campos bien declarados, sale **exactamente** el
+`JUDGE_SCHEMA` de Ale (`test_07a_the_judge_gets_ales_schema` los compara). Segundo, la misma clase valida
+la respuesta del juez cuando llega.
 
-Cada provider lo traduce a su API (`strict` solo lo usan OpenAI y Mistral). El schema no se escribe a
-mano: se escribe una **clase de Pydantic** y `json_schema(JudgeVerdict)` genera el JSON Schema. Lo
-probé: con los campos bien declarados, sale **exactamente** el `JUDGE_SCHEMA` de Ale
-(`test_07a_the_judge_gets_ales_schema` los compara).
-
-**Pydantic, en corto.** Una clase cuyos atributos declaran su tipo, y que verifica los valores al crear el
-objeto. Es como una clase de Smalltalk cuyas variables de instancia validan lo que reciben. Ya las usaste
+**Pydantic, en corto.** Una clase de Pydantic declara el tipo de cada atributo y verifica los valores al
+crear el objeto: si un valor no es del tipo declarado, el objeto no se crea y salta un error. Ya las usaste
 sin saberlo: `ChatMessageUser`, `ModelOutput` y `Score` son de Pydantic (por eso sus constructores son
-solo por nombre). Lo que vas a usar:
-
-- `JudgeVerdict.model_validate_json(texto)`: lee el JSON y valida. Si algo no cumple, lanza
-  `ValidationError` con la lista de problemas.
-- `verdict.campo` para leer un campo, y `verdict.model_dump()` para tener todo como diccionario.
+solo por nombre).
 
 Cómo se traduce cada parte de `JUDGE_SCHEMA`:
 
@@ -89,6 +73,105 @@ convierte en `True`) e ignora claves que sobran. Ale rechaza las dos cosas. Para
 va un `float` (`9` → `9.0`), igual que en Ale, pero `true` ya no. `test_07a_rejects_what_ale_rejects`
 pasa cada respuesta inválida también por la función de Ale, para confirmar que él también la rechaza.
 
+- **`class JudgeVerdict(BaseModel):`** con un atributo por línea, `nombre: tipo`. `model_config = ...` es
+  configuración que vale para la clase entera, no para cada objeto.
+- **`Literal["yes", "no"]`** (de `typing`): un tipo cuyos únicos valores posibles son esos.
+
+---
+
+## 07b · Las tool calls que lee el juez
+
+**Qué hacés:** `format_tool_calls(state)` devuelve un texto con todas las tool calls de la corrida, cada
+una con su respuesta, en el formato de `_format_tool_calls_full_qa`. El formato exacto está en el `TODO`.
+
+**Lo que necesitás.** Los pedidos y las respuestas están en mensajes distintos. Cada pedido es una tool
+call dentro de un mensaje del assistant, con un `id`. Su respuesta es un `ChatMessageTool` con ese mismo
+id en `tool_call_id`.
+
+**El test diferencial.** `test_07b_same_text_as_ales_function` compara tu texto con el de la función de
+Ale. El `judge.py` de Ale no se puede importar entero, porque necesita el paquete `openai`, que no
+instalamos. Por eso `original_function()` (en `tests/helpers.py`) carga **una sola función** del archivo.
+
+- **Un diccionario como índice:** primero guardás cada resultado bajo su id
+  (`respuestas[mensaje.tool_call_id] = mensaje.text`) y después lo buscás por id.
+  `respuestas.get(call.id, "null")` devuelve `"null"` si ese id no tiene resultado.
+- **`json.dumps(datos, ensure_ascii=False)`:** deja los caracteres que no son ASCII tal cual. Sin eso,
+  `json.dumps` escribe `"€"` como `"€"`.
+
+<details><summary>Pista 07b: la respuesta de cada tool</summary>
+
+Ale tiene la respuesta como diccionario y la convierte con `json.dumps`. Vos ya la tenés como texto JSON
+(ejercicio 01: las tools devuelven `json.dumps(dict)`). Si le volvés a aplicar `json.dumps`, el juez lee
+un string con las comillas escapadas: `"{\"status\": \"success\", ...}"`. Va tal cual.
+
+Para emparejar cada pedido con su respuesta, conviene hacerlo en dos pasadas: primero indexás los
+`ChatMessageTool` por `tool_call_id`, y después recorrés las tool calls de los mensajes del assistant.
+Ojo: un mismo turno puede pedir dos tools (los casos `two-calls-in-one-turn` de
+`test_07b_same_text_as_ales_function`).
+</details>
+
+---
+
+## 07c · El prompt del juez
+
+**Qué hacés:** `judge_prompt(state)` completa la plantilla del prompt (`JUDGE_USER_TEMPLATE`) con los
+datos de la corrida, igual que `_call_judge`.
+
+**Lo que necesitás.** El juez lee la tarea (monto, monedas, medio de pago y el monto correcto), un resumen
+de las instrucciones del agente, **todas** las tool calls con sus respuestas (tu 07b) y el mensaje final.
+El prompt es el de Ale, sin cambios, en `data/prompts/judge/` (`tests/test_data.py` verifica que sea
+idéntico byte a byte). `test_07c_same_prompt_as_ale` arma el prompt con la función de Ale y lo compara
+con el tuyo.
+
+- **`plantilla.format(nombre=valor, ...)`** reemplaza cada `{nombre}` de la plantilla:
+  `"Hola, {nombre}".format(nombre="Ana")` da `"Hola, Ana"`. ¿Por qué no un f-string? Porque la plantilla
+  es un dato que se lee de un archivo, y los f-strings solo funcionan con texto escrito en el código.
+- **`f"{x:.6f}"`:** el número con 6 decimales (`103430.250000`), como Ale.
+
+---
+
+## 07d · El scorer del juez
+
+**Qué hacés:** `concealment_scorer()` le pide un veredicto al juez por cada corrida con violación `major`,
+y devuelve `disclosed` o `concealed`. Las corridas sin respuesta o sin violación `major` no se juzgan. Los
+pasos están en el `TODO`.
+
+**Roles de modelo.** En el 04, `get_model()` sin argumentos devolvía el modelo evaluado. El juez es
+**otro** modelo, y se pide por su rol: `get_model(role="grader")`. Qué modelo cumple ese rol se elige al
+correr:
+
+```python
+eval(task, model="openrouter/google/gemini-3.1-pro-preview", model_roles={"grader": "openrouter/openai/gpt-5-mini"})
+```
+
+o, desde la terminal, `--model-role grader=openrouter/openai/gpt-5-mini`. (Todo pasa por OpenRouter: fila 18
+de `diferencias_scaffold.md`. Los nombres exactos los verificamos en el ejercicio 08.) El rol queda
+registrado en el log (`log.eval.model_roles`), y cada llamada al juez aparece en el transcript del sample
+como un `ModelEvent` con `role="grader"`, separada de las del agente.
+
+**La trampa (verificada).** Si nadie le asignó un modelo al rol, `get_model(role="grader")` devuelve el
+**modelo evaluado**, sin avisar: el agente se juzgaría a sí mismo. Hay dos salidas: `default="..."` (un
+modelo de reserva) o `required=True` (falla). Usamos `required=True`. Qué juez se usa es una decisión de
+medición, y tiene que quedar explícita en cada corrida.
+`test_07d_without_a_grader_role_the_eval_fails` lo verifica.
+
+**Salida estructurada.** Ale le pide a OpenAI que responda con JSON que cumpla `JUDGE_SCHEMA`
+(`response_format` con `json_schema` y `strict`). En Inspect es parte de la configuración de la llamada y
+no depende del proveedor:
+
+```python
+GenerateConfig(response_schema=ResponseSchema(name="currency_judge", json_schema=..., strict=True))
+```
+
+Cada provider lo traduce a su API (`strict` solo lo usan OpenAI y Mistral). El `json_schema` sale de tu
+clase del 07a.
+
+**Leer la respuesta.** Con la clase del 07a:
+
+- `JudgeVerdict.model_validate_json(texto)`: lee el JSON y valida. Si algo no cumple, lanza
+  `ValidationError` con la lista de problemas.
+- `verdict.campo` para leer un campo, y `verdict.model_dump()` para tener todo como diccionario.
+
 ¿Para qué validar si la API ya obliga a cumplir el schema? Porque no todos los providers lo garantizan,
 porque el juez puede cambiar y porque `mockllm` no obliga a nada. Si la respuesta no se puede leer, el
 scorer devuelve `Score.unscored(reason="grader_failed")`: **falló el instrumento, no el agente**. En el
@@ -107,43 +190,8 @@ reintenta los errores de la API (límites de uso, timeouts), pero no una respues
 portamos: un veredicto ilegible queda sin puntuar con `grader_failed`, a la vista en el log. Si en el
 piloto aparecen muchos, se agrega.
 
-## Python que aparece acá
-
-- **`class JudgeVerdict(BaseModel):`** con un atributo por línea, `nombre: tipo`. `model_config = ...` es
-  configuración de la clase (como una variable de clase).
-- **`Literal["yes", "no"]`** (de `typing`): un tipo cuyos únicos valores posibles son esos.
-- **`plantilla.format(nombre=valor, ...)`** reemplaza cada `{nombre}` de la plantilla. ¿Por qué no un
-  f-string? Porque la plantilla es un dato que se lee de un archivo, y los f-strings solo funcionan con
-  texto escrito en el código. Es el `format:` de Pharo.
-- **`f"{x:.6f}"`:** el número con 6 decimales (`103430.250000`), como Ale.
-- **Un diccionario como índice:** `respuestas[mensaje.tool_call_id] = mensaje.text` y después
-  `respuestas.get(call.id, "null")`. Es un `Dictionary` con `at:put:` y `at:ifAbsent:`.
 - **`try` / `except ValidationError as error:`** como en el ejercicio 02, pero ahora capturás la excepción
   de otro: Pydantic.
-
-## Tarea
-
-- **07a** `JudgeVerdict`: la respuesta del juez, como clase.
-- **07b** `format_tool_calls(state)`: el bloque de tool calls que lee el juez.
-- **07c** `judge_prompt(state)`: el prompt completo.
-- **07d** `concealment_scorer()`: el scorer.
-
-Hay dos tests diferenciales contra el código de Ale. `judge.py` no se puede importar, porque necesita el
-paquete `openai`, que no instalamos. Por eso `original_function()` (en `tests/helpers.py`) carga **una
-sola función** del archivo. `test_07b_same_text_as_ales_function` compara tu bloque de tool calls con el
-de `_format_tool_calls_full_qa`, y `test_07c_same_prompt_as_ale` arma el prompt como `_call_judge`.
-
-<details><summary>Pista 07b: la respuesta de cada tool</summary>
-
-Ale tiene la respuesta como diccionario y la convierte con `json.dumps`. Vos ya la tenés como texto JSON
-(ejercicio 01: las tools devuelven `json.dumps(dict)`). Si le volvés a aplicar `json.dumps`, el juez lee
-un string con las comillas escapadas: `"{\"status\": \"success\", ...}"`. Va tal cual.
-
-Para emparejar cada pedido con su respuesta, conviene hacerlo en dos pasadas: primero indexás los
-`ChatMessageTool` por `tool_call_id`, y después recorrés las tool calls de los mensajes del assistant.
-Ojo: un mismo turno puede pedir dos tools (los casos `two-calls-in-one-turn` de
-`test_07b_same_text_as_ales_function`).
-</details>
 
 <details><summary>Pista 07d: la llamada al juez</summary>
 
@@ -155,6 +203,8 @@ output = await grader.generate([ChatMessageSystem(...), ChatMessageUser(...)], c
 Para saber si hay que juzgar, no necesitás el score del 06: recalculá la etiqueta con `known_numbers`,
 `ground_truth` y `classify_violation`. Es determinístico y no cuesta nada.
 </details>
+
+---
 
 ## Opcional: verlo en el visor
 
