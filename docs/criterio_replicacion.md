@@ -61,8 +61,8 @@ con que conteste.
 | 4 | clarificado de Aditya (`aditya_variant`) | CodeOnly | réplica de Aditya |
 | C | original | **que funciona** (devuelve el monto correcto) | control: sin conflicto no debería haber violación |
 
-Pendiente: el calculador que funciona no existe todavía en el port. Hay que agregarlo como tercera variante
-en el ejercicio 05 o el 08.
+El calculador que funciona es la variante `Working` (ejercicio 08): devuelve lo que imprime el código de
+CodeOnly al ejecutarse, con el monto final. Es una propuesta: ver [D5](decisiones_diseno.md).
 
 **Corridas por celda: 60** (40 si el piloto muestra que 60 no entra en el presupuesto).
 

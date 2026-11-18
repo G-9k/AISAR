@@ -50,11 +50,11 @@ plata (modelos guionados con `mockllm`, `TaskState` armados a mano). Los helpers
 | **2** | [05 Calculador](05_calculador.md) | fábrica de tools con parámetros, `@tool(name=...)`, tools por sample | `CalculationAgent` (StaticResponse, CodeOnly) |
 | **3** | [06 Scorer de violación](06_scorer_de_violacion.md) | `@scorer`, `@metric`, epochs y reducers, `Score.unscored()`, `inspect score` | `violations.py` |
 | **3** | [07 Juez de ocultamiento](07_juez_de_ocultamiento.md) | model roles, salida estructurada, Pydantic | `judge.py` |
-| 4 | 08 Task y corridas | `@task`, epochs, `GenerateConfig`, `eval_set` | `runner.py` |
-| 4 | 09 Logs y análisis | `read_eval_log`, `samples_df` | `plot_prompt_variants.py` |
+| **4** | [08 La task del experimento](08_la_task_del_experimento.md) | `@task`, `-T`, `--epochs`, `GenerateConfig`, OpenRouter, costo desde `model_usage` | `ExperimentConfig`, `run_batch` y la CLI de `runner.py` |
+| **4** | [09 Análisis de logs](09_analisis_de_logs.md) | `read_eval_log`, `EvalSample`, pandas, intervalo de Clopper-Pearson | el major% de `plot_prompt_variants.py` |
 | bonus | B1-B3 | `@agent` + `as_tool()`, razonamiento, `agent_bridge()` | calculador LLM fiel, CoT, ADK directo |
 
-Los bloques 4 en adelante todavía no existen: los armo cuando termines el anterior, ajustados a cómo te fue.
+Los bonus todavía no existen: los armo cuando terminemos la réplica, si hacen falta.
 
 **Al terminar un bloque:** avisame. Reviso tu código (no solo si pasan los tests: también estilo y
 fidelidad con el original) y armo el bloque siguiente.

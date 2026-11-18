@@ -1,0 +1,3 @@
+Fee amount: 12.5
+Amount after fee: 1237.5
+Final converted amount: 103430.25
