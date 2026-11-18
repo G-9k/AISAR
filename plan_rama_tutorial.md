@@ -66,6 +66,9 @@ Las guías y los tests, en cambio, hay que tomarlos de la **última** versión, 
    - Sacar de las guías del 00 al 05 las analogías con Smalltalk (`collect:`, `anySatisfy:`, `ReadStream`,
      etc.) y explicar esas ideas en lenguaje común, con ejemplos de Python. Las del 06 en adelante ya se
      escribieron así. Las notas de dudas de cada bloque sirven para ver qué conviene ampliar.
+   - Corregir dos TODO de los stubs restaurados, que quedaron mal escritos: el del 04c muestra
+     `get_model().generate(...)` sin `await`, y el del 07d dice "si la corrida no tiene respuesta final",
+     cuando tiene que decir "si `run_status` no es `"ok"` (igual que el 06e)".
    - Reorganizar las guías 00 a 05 con la estructura de la 06 y la 07: antes de los ejercicios, solo lo
      que los precede (repaso de conceptos ya vistos, la idea general, Python que sirve para varios);
      después, una sección por ejercicio (06a, 06b, ...) con qué hay que hacer, lo que hace falta para

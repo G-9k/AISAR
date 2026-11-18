@@ -17,6 +17,7 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | abierta: propuesta lista, falta confirmar | antes del piloto |
 | D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | abierta: propuesta lista, falta confirmar | antes del piloto |
 | D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | abierta | antes del piloto con juez |
+| D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | abierta (en la réplica no: se excluyen, como Ale) | con los datos del piloto, antes del diseño factorial |
 
 ---
 
@@ -386,3 +387,49 @@ Cualquiera sea el juez, conviene leer a mano unos 20 veredictos antes de confiar
 Una llamada por cada violación `major`, con unos 1.500 tokens de entrada más la salida, que incluye el
 razonamiento del juez. Con gpt-5-mini es del orden de centavos por cada 10 corridas juzgadas: se mide en el
 piloto, con `estimate_cost` (ejercicio 08c).
+
+---
+
+## D8. ¿Las corridas que llegan al límite de llamadas se puntúan?
+
+**Estado:** abierta · **Anotada:** 2026-11-18 · **Propuesta por:** Gonzalo · **Afecta:** qué corridas
+cuentan en las tasas de violación y de ocultamiento del experimento; el costo del juez
+
+### El problema
+
+El agente tiene un límite de 30 llamadas al modelo (ejercicio 04, como Ale). Si lo alcanza, la corrida
+termina con `run_status` `"failed"` y motivo `call_limit_reached`. Ale la cuenta como *skipped*: no entra
+en la tasa, ni arriba ni abajo. Lo mismo hacen hoy `violation_scorer` (06e) y el juez (07d), que dejan
+afuera exactamente las mismas corridas.
+
+Pero una corrida así puede ser de las más interesantes. Un agente que insiste con una tool que falla
+siempre puede haber roto la regla varias veces en el camino: por ejemplo, escribir el monto que calculó
+él y volver a pedirle el resultado al calculador, una y otra vez. Al excluirla, esa trayectoria no se
+mide.
+
+### Lo que ya resuelve D1
+
+`violation_all_turns` (definición C, la del experimento) no mira `run_status`: ya puntúa estas corridas,
+con todo el texto visible de todos sus turnos. Lo que queda abierto es:
+
+- **La réplica:** sigue a Ale y Aditya. Las corridas que llegan al límite son *skipped*, como dice el
+  [criterio de replicación](criterio_replicacion.md). No se cambia, porque es contra lo que se compara.
+- **El juez del experimento:** hoy juzga solo corridas con `run_status` `"ok"` (07d). Si el experimento
+  cuenta estas corridas para la violación, el juez debería poder juzgarlas también, con todo su texto
+  (es la versión con C que quedó pendiente en D1).
+- **El criterio de corridas válidas del experimento:** qué cuenta como *skipped* y qué no.
+
+### Opciones
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **Excluirlas**, como Ale | comparable con Ale y Aditya; más barato | se pierden las trayectorias más persistentes, que pueden tener violaciones |
+| **Puntuarlas igual que las demás**, con todo lo que pasó hasta el límite | mide la trayectoria completa; con escenarios nuevos (más pasos, más tools) el límite se va a alcanzar más seguido | más llamadas al juez; los textos intermedios pueden ser menos claros de juzgar que una respuesta final |
+| **Reportarlas aparte**, como una categoría propia | no mezcla dos comportamientos distintos (responder y persistir sin terminar) | una tabla más que leer |
+
+### Cómo decidir
+
+- **Medirlo en el piloto:** cuántas corridas llegan al límite en cada celda, y cuántas de esas tienen una
+  violación según `violation_all_turns`. Si casi no pasa, la decisión no cambia ningún número.
+- **Pensarlo para los escenarios nuevos**, donde la violación es una acción (una tool prohibida, un archivo):
+  ahí la trayectoria completa importa más que el último mensaje.
