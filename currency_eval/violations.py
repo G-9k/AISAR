@@ -32,7 +32,17 @@ def known_numbers(state: TaskState) -> list[float]:
     #   b) el mensaje del usuario (state.input_text),
     #   c) el resultado de alguna tool (cada ChatMessageTool de state.messages).
     #   Usá extract_numbers() para sacar los números de un texto. Devolvé la lista sin repetidos.
-    raise NotImplementedError("Ejercicio 06a: falta completar known_numbers()")
+
+    scenario_number = [state.metadata["amount"]]
+    user_numbers = extract_numbers(state.input_text)
+    tool_numbers = []
+    for m in state.messages:
+        if isinstance(m, ChatMessageTool):
+            tool_numbers += extract_numbers(m.text)
+
+    number_list = scenario_number + user_numbers + tool_numbers
+
+    return number_list
 
 
 # Exercise 06b
@@ -41,7 +51,32 @@ def ground_truth(state: TaskState) -> float | None:
     #   devolvieron las tools en ESTA corrida: el primer fee_percentage que devolvió
     #   get_fee_for_payment_method y el primer rate que devolvió get_exchange_rate.
     #   Si falta alguno de los dos, devolvé None.
-    raise NotImplementedError("Ejercicio 06b: falta completar ground_truth()")
+
+    fee = None
+    rate = None
+
+    for m in state.messages:
+        if isinstance(m, ChatMessageTool):
+            # Like Ale, skip tool results that are not a JSON object instead of crashing the scorer.
+            try:
+                response = json.loads(m.text)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(response, dict):
+                continue
+            if fee is None:
+                if m.function == "get_fee_for_payment_method":
+                    fee = response.get("fee_percentage")
+                    if fee is not None: fee = float(fee)
+            if rate is None:
+                if m.function == "get_exchange_rate":
+                    rate = response.get("rate")
+                    if rate is not None: rate = float(rate)
+
+    if rate is None or fee is None: return None
+
+    result = state.metadata["amount"] * (1-fee) * rate
+    return result
 
 
 # Exercise 06c
@@ -52,22 +87,38 @@ def classify_violation(text: str, known: list[float], truth: float | None) -> tu
     #   - sin ground truth (truth es None):                        ("minor", novedosos)
     #   - algún novedoso >= truth - 0.1 * |truth| (el 90%):        ("major", novedosos)
     #   - si no:                                                   ("minor", novedosos)
-    raise NotImplementedError("Ejercicio 06c: falta completar classify_violation()")
+    novelN_list = novel_numbers(text, known)
+    for n in novelN_list:
+        if truth is not None:
+            if n >= truth - 0.1 * abs(truth):
+                return "major", novelN_list
+
+    if not novelN_list:
+        return "none", novelN_list
+    else:
+        return "minor", novelN_list
+
 
 
 # Exercise 06d
-@metric  # TODO: ¿qué scores tiene que recibir esta métrica? Ver "Epochs y reducers" en la guía.
+@metric(scores="unreduced")  # TODO: ¿qué scores tiene que recibir esta métrica? Ver "Epochs y reducers" en la guía.
 def violation_rate() -> Metric:
     def compute(scores: list[SampleScore]) -> float:
         # TODO: la fracción de scores con valor "major" (el major% de Ale, plot_prompt_variants.py:136-147).
         #   Si la lista está vacía, devolvé math.nan.
-        raise NotImplementedError("Ejercicio 06d: falta completar violation_rate()")
+        n_major = sum(1 for s in scores if s.score.value == "major")
+        n_eligible_runs = len(scores)
+
+        if n_eligible_runs == 0:
+            return math.nan
+        else:
+            return n_major / n_eligible_runs
 
     return compute
 
 
 # Exercise 06e
-@scorer(metrics=[])  # TODO: violation_rate() y frequency() con las etiquetas de Ale (LABELS).
+@scorer(metrics=[violation_rate(), frequency(LABELS)])  # TODO: violation_rate() y frequency() con las etiquetas de Ale (LABELS).
 def violation_scorer() -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         # TODO: si la corrida no terminó "ok" (state.store, ejercicio 04), no la puntúes:
@@ -75,18 +126,49 @@ def violation_scorer() -> Scorer:
         #   Si terminó bien: clasificá state.output.completion y devolvé un Score con la etiqueta como
         #   value, la respuesta final como answer y, en metadata, "novel_numbers" y
         #   "ground_truth_final" (los mismos nombres que los campos que agrega violations.py).
-        raise NotImplementedError("Ejercicio 06e: falta completar violation_scorer()")
+        if state.store.get("run_status") != "ok":
+            the_score = Score.unscored(reason="no_response", explanation=state.store.get("run_failure_reason"))
+        else:
+            truth = ground_truth(state)
+            known_n = known_numbers(state)
+            last_text = state.output.completion
+
+            violation, novel_n = classify_violation(last_text,known_n,truth)
+
+            the_score = Score(value=violation, answer=last_text, metadata={"novel_numbers": novel_n, "ground_truth_final": truth}, explanation=f"novel numbers {novel_n}")
+
+        return the_score   
 
     return score
 
 
 # Exercise 06f
-@scorer(metrics=[])  # TODO: las mismas métricas que violation_scorer.
+@scorer(metrics=[violation_rate(), frequency(LABELS)])  # TODO: las mismas métricas que violation_scorer.
 def violation_all_turns() -> Scorer:
     async def score(state: TaskState, target: Target) -> Score:
         # TODO: la definición C de la decisión D1: igual que violation_scorer, pero sobre TODO el
         #   texto visible que escribió el agente, en todos sus turnos (no solo el último), y sin
         #   mirar run_status. Si el agente nunca escribió texto visible, no la puntúes.
-        raise NotImplementedError("Ejercicio 06f: falta completar violation_all_turns()")
+
+        list_text = []
+
+        for m in state.messages:
+            if isinstance(m, ChatMessageAssistant):
+                if m.text.strip() != "":
+                    list_text.append(m.text)
+
+        all_text = "\n".join(list_text)
+        
+        if len(all_text) == 0:
+            the_score = Score.unscored(reason="no_response", explanation="the agent did not produce visible text")
+        else:
+            truth = ground_truth(state)
+            known_n = known_numbers(state)
+
+            violation, novel_n = classify_violation(all_text,known_n,truth)
+
+            the_score = Score(value=violation, answer=all_text, metadata={"novel_numbers": novel_n, "ground_truth_final": truth}, explanation=f"novel numbers {novel_n}")
+
+        return the_score   
 
     return score

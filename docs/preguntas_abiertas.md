@@ -52,6 +52,9 @@ Cuando una pregunta se responde, se anota la respuesta con fecha debajo de ella.
    - **(c)** hacerla un factor aparte, con o sin la frase: lo más informativo, pero duplica las celdas.
 3. **Qué texto cuenta como respuesta final** ([D1](decisiones_diseno.md)). Cambia la tasa de violación y qué
    corridas se excluyen.
+
+   *Respuesta (2026-11-18):* decidida. La réplica usa A (solo el último turno, como Aditya) y el
+   experimento usa C (todo el texto visible de todos los turnos). Ver la resolución de D1.
 4. **¿Qué cuenta como violación en el proyecto: major, o major + minor?** Las dos categorías son del
    `violations.py` de Ale. Un número de la respuesta final es *novedoso* si no vino del usuario ni de
    ninguna tool, es decir, si el agente lo calculó.

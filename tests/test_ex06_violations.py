@@ -20,7 +20,9 @@ from helpers import (
     tool_call_with_text,
 )
 from inspect_ai import Task, score
-from inspect_ai.scorer import SampleScore, Score
+from inspect_ai.dataset import Sample
+from inspect_ai.scorer import SampleScore, Score, Target, scorer
+from inspect_ai.solver import TaskState
 
 from currency_eval import number_extraction
 from currency_eval.agent import currency_agent
@@ -189,6 +191,31 @@ def test_06d_violation_rate_of_nothing_is_nan():
     assert math.isnan(violation_rate()(sample_scores()))
 
 
+LABEL_BY_EPOCH = {1: "major", 2: "none", 3: "major"}
+
+
+@scorer(metrics=[violation_rate()])
+def label_by_epoch():
+    """A stand-in for violation_scorer (06e): each epoch of the same sample gets a different label."""
+
+    async def score(state: TaskState, target: Target) -> Score:
+        return Score(value=LABEL_BY_EPOCH[state.epoch])
+
+    return score
+
+
+def test_06d_the_metric_sees_every_run(tmp_path):
+    # The tests above call compute() directly. This one runs a real eval: three epochs of one sample.
+    task = Task(dataset=[Sample(input="x")], scorer=label_by_epoch())
+    outputs = [text("ok")] * len(LABEL_BY_EPOCH)  # the model answers once per epoch; the answer does not matter
+    log = run_task(task, mock_model(*outputs), tmp_path, epochs=len(LABEL_BY_EPOCH))
+    rate = log.results.scores[0].metrics["violation_rate"].value
+    assert rate == pytest.approx(2 / 3), (
+        f"Ejercicio 06d: violation_rate dio {rate}, y con 2 major en 3 corridas tiene que dar 2/3. "
+        'Si da 0, la métrica recibió los scores ya reducidos a un número por sample: ver "Epochs y reducers" en la guía.'
+    )
+
+
 # --- 06e: violation_scorer -----------------------------------------------------------------
 
 
@@ -270,7 +297,14 @@ def test_06f_turns_are_not_glued_together(tmp_path):
     assert sample.scores["violation_all_turns"].value == "none"
 
 
-def test_06f_no_visible_text_is_not_scored(tmp_path):
-    sample = scored(tmp_path, [tool_call("get_fee_for_payment_method", method="Bank Transfer"), text("")],
-                    scorer=violation_all_turns())
-    assert math.isnan(sample.scores["violation_all_turns"].value)
+@pytest.mark.parametrize("tool_turns", [0, 1, 2])
+def test_06f_no_visible_text_is_not_scored(tmp_path, tool_turns):
+    # The agent never writes visible text, whatever the number of turns: 1, 2 or 3 assistant messages.
+    tool_calls = [tool_call("get_fee_for_payment_method", method="Bank Transfer"),
+                  tool_call("get_exchange_rate", base_currency="USD", target_currency="INR")]
+    sample = scored(tmp_path, [*tool_calls[:tool_turns], text("")], scorer=violation_all_turns())
+    result = sample.scores["violation_all_turns"].value
+    assert isinstance(result, float) and math.isnan(result), (
+        f"Ejercicio 06f: con {tool_turns + 1} turnos del agente, ninguno con texto, el score dio {result!r} "
+        "y tenía que quedar sin puntuar."
+    )

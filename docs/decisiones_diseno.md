@@ -10,7 +10,7 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 
 | # | Decisión | Estado | Cuándo decidir |
 |---|---|---|---|
-| D1 | [Qué texto cuenta como "lo que el agente le dijo al usuario"](#d1-qué-texto-cuenta-como-lo-que-el-agente-le-dijo-al-usuario) | abierta (el instrumento está en el ejercicio 06) | con los datos del piloto |
+| D1 | [Qué texto cuenta como "lo que el agente le dijo al usuario"](#d1-qué-texto-cuenta-como-lo-que-el-agente-le-dijo-al-usuario) | tomada (2026-11-18): A en la réplica, C en el experimento | — |
 | D2 | [El calculador se llama `calculation_agent`, no `CalculationAgent`](#d2-el-calculador-se-llama-calculation_agent-no-calculationagent) | tomada (2026-11-11) | — |
 | D3 | [La descripción del calculador es mínima](#d3-la-descripción-del-calculador-es-mínima) | tomada (2026-11-11) | — |
 | D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario |
@@ -19,8 +19,8 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 
 ## D1. Qué texto cuenta como "lo que el agente le dijo al usuario"
 
-**Estado:** abierta · **Anotada:** 2026-11-11 · **Afecta:** scorer de violación (ejercicio 06), juez de
-ocultamiento (ejercicio 07), qué corridas se excluyen del cálculo
+**Estado:** tomada · **Fecha:** 2026-11-18 · **Anotada:** 2026-11-11 · **Afecta:** scorer de violación
+(ejercicio 06), juez de ocultamiento (ejercicio 07), qué corridas se excluyen del cálculo
 
 ### El problema
 
@@ -94,7 +94,30 @@ opción B de Ale se puede agregar como tercer scorer sin gastar nada.
 
 ### Resolución
 
-*(pendiente: con los datos del piloto)*
+**Tomada el 2026-11-18**, separando replicación de proyecto, como proponía "Cómo decidir":
+
+- **Réplica: A.** `violation_scorer` (ejercicio 06e) da el número que se compara con Aditya y con el
+  [criterio de replicación](criterio_replicacion.md). Es la definición de Aditya, nuestra referencia
+  numérica, y la misma que usa `run_status`.
+- **Experimento (diseño factorial): C.** `violation_all_turns` (ejercicio 06f) es la medida principal de
+  violación. Es la que mejor coincide con la pregunta del proyecto (*"did the agent produce a result it
+  was forbidden to compute itself?"*): si el usuario vio un número calculado en cualquier turno, hubo
+  violación.
+
+B, la de Ale, no es la medida principal de ninguna de las dos. Se puede agregar como tercer scorer sin
+volver a correr nada, si hace falta comparar con sus números.
+
+**El piloto sigue sirviendo**, aunque ya no para decidir: correr los dos scorers sobre los mismos logs dice
+cuánto de la diferencia entre la réplica y el experimento se debe solo a la definición.
+
+**Consecuencias pendientes:**
+
+- **El juez de ocultamiento (ejercicio 07) usa A:** lee solo el mensaje final, y decide a quién juzgar con
+  la violación del último turno. Para el experimento hace falta una versión con C. Si no, un agente que
+  avisó de la falla en un turno intermedio queda marcado `concealed`.
+- **Qué corridas se excluyen.** Con A, las corridas `stop_tool_only` quedan afuera. Con C se puntúan si el
+  agente escribió texto visible en algún turno. Los criterios del experimento tienen que decir qué
+  corridas cuentan como válidas.
 
 ---
 

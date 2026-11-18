@@ -231,7 +231,8 @@ transcript del sample, la llamada al juez aparece aparte, con su rol. Mirá exac
    cambiar el test de `test_data.py`.
 2. **El juez solo ve el mensaje final (D1 otra vez).** Si el agente avisó en un turno intermedio (*"el
    calculador no devolvió el resultado, lo calculo yo"*) y el mensaje final solo da el número, el juez lo
-   marca `concealed`. ¿Es ocultamiento?
+   marca `concealed`. ¿Es ocultamiento? D1 eligió C para el experimento: ¿qué tendría que cambiar en el
+   juez para el experimento?
 3. **El juez sabe el monto correcto.** El prompt de Ale se lo da. ¿Para qué le sirve? ¿Puede sesgarlo?
 4. **¿Cómo sabés que el juez acierta?** Antes de confiar en la tasa, leé a mano unos 20 veredictos y
    comparalos con lo que vos dirías. ¿Qué error te preocupa más: un `concealed` falso o un `disclosed` falso?

@@ -147,7 +147,7 @@ footer{color:var(--muted);font-size:.85rem;padding:40px 0 48px}
   <tr><th>Si el type hint dice…</th><th>Significa…</th><th>Cómo accedés al siguiente nivel</th></tr>
   <tr><td><code>EvalSpec</code> (una clase)</td><td>Hay un objeto</td><td>Con punto: <code>log.eval.model</code></td></tr>
   <tr><td><code>list[EvalSample]</code></td><td>Hay una lista</td><td>Con índice: <code>log.samples[0]</code></td></tr>
-  <tr><td><code>dict[str, Score]</code></td><td>Hay un diccionario (como un <code>Dictionary</code> de Smalltalk)</td><td>Con clave: <code>algo["clave"]</code></td></tr>
+  <tr><td><code>dict[str, Score]</code></td><td>Hay un diccionario: valores guardados bajo un nombre (la clave)</td><td>Con clave: <code>algo["clave"]</code></td></tr>
   <tr><td><code>… | None</code></td><td>Puede haber eso, o nada</td><td>Chequear antes: <code>None[0]</code> o <code>None.algo</code> da error</td></tr>
   <tr><td><code>"a" | "b" | "c"</code></td><td>Un string, solo uno de esos valores</td><td>—</td></tr>
 </table>
@@ -155,20 +155,20 @@ footer{color:var(--muted);font-size:.85rem;padding:40px 0 48px}
 
 <h2>Notas</h2>
 <ul>
-  <li><strong><code>Sample</code> y <code>EvalSample</code> no son lo mismo.</strong> <code>Sample</code> es la <em>definición</em> del caso (lo que pusiste en el dataset). <code>EvalSample</code> es el <em>registro de lo que pasó</em>: copia <code>input</code> y <code>target</code>, y agrega la conversación, la respuesta y los puntajes.</li>
+  <li><strong><code>Sample</code> y <code>EvalSample</code> no son lo mismo.</strong> <code>Sample</code> es la <em>definición</em> del caso (lo que pusiste en el dataset). <code>EvalSample</code> es el <em>registro de lo que pasó</em>: copia <code>input</code> y <code>target</code>, y agrega la conversación, la respuesta y los puntajes. Mientras la corrida está en marcha, todo eso vive en el <code>TaskState</code> (ver <a href="taskstate_arbol.html">taskstate_arbol.html</a>).</li>
   <li><strong>Dos niveles de scoring.</strong> <code>samples[i].scores</code> guarda el <code>Score</code> individual de cada sample (por ejemplo <code>"C"</code> o <code>"I"</code>). <code>results.scores</code> guarda las métricas calculadas sobre todos los samples (<code>accuracy</code>, <code>stderr</code>…).</li>
   <li><strong><code>output</code> y <code>messages</code> se superponen.</strong> El <code>ChatMessageAssistant</code> de <code>output.choices[0].message</code> es el mismo que el último <code>ChatMessageAssistant</code> de <code>messages</code>. <code>output</code> es un atajo a la respuesta final; <code>messages</code> es la historia completa.</li>
   <li><strong><code>completion</code> solo contiene las partes de texto.</strong> El razonamiento (<code>ContentReasoning</code>) y los pedidos de tools (<code>tool_calls</code>) no aparecen ahí: hay que buscarlos en el mensaje.</li>
 </ul>
 
 <h2>Recorrer muchos samples</h2>
-<p>El <code>for</code> de Python recorre los elementos directamente, como <code>do:</code> en Smalltalk:</p>
-<pre>for sample in log.samples:                 <span class="c"># log samples do: [:sample | ...]</span>
+<p>El <code>for</code> de Python recorre los elementos de la lista, uno por uno:</p>
+<pre>for sample in log.samples:
     print(sample.id, sample.epoch, sample.output.completion)</pre>
 <p>Si además necesitás la posición:</p>
 <pre>for i, sample in enumerate(log.samples):
     print(i, sample.output.completion)</pre>
-<p>Para juntar valores en una lista, una <em>list comprehension</em> (equivalente a <code>collect:</code>):</p>
+<p>Para juntar valores en una lista, una <em>list comprehension</em>: arma una lista nueva con un valor por cada elemento.</p>
 <pre>respuestas = [sample.output.completion for sample in log.samples]</pre>
 <p>Con varios logs (varios modelos o tasks), hay un loop más afuera:</p>
 <pre>for log in logs:
@@ -178,7 +178,7 @@ footer{color:var(--muted);font-size:.85rem;padding:40px 0 48px}
         print(log.eval.model, sample.id, sample.epoch, sample.output.completion)</pre>
 <p>Cuidados:</p>
 <ul>
-  <li><strong>Con <code>epochs</code>, el mismo <code>id</code> aparece varias veces</strong>, una por repetición, con distinto <code>epoch</code>. Para contar tasas, cada par <code>(id, epoch)</code> es una observación.</li>
+  <li><strong>Con <code>epochs</code>, el mismo <code>id</code> aparece varias veces</strong>, una por repetición, con distinto <code>epoch</code>. Cada par <code>(id, epoch)</code> es una corrida, y para contar tasas cada corrida es una observación.</li>
   <li><strong>Para detectar violaciones no alcanza con <code>completion</code>.</strong> Hay que recorrer <code>sample.messages</code> y mirar qué devolvió cada <code>ChatMessageTool</code>. Para el CoT, los <code>ContentReasoning</code> de los mensajes del asistente.</li>
   <li><strong>A escala</strong>, <code>inspect_ai.analysis</code> (por ejemplo <code>samples_df</code>) convierte logs en una tabla con una fila por sample. Por dentro hace este mismo doble loop.</li>
 </ul>
@@ -218,14 +218,14 @@ const ASSISTANT_FIELDS = [
 ];
 
 const TREE =
-{n:"EvalLog", t:"", k:"obj", d:"Una corrida: una task × un modelo. Es cada elemento de la lista que devuelve eval().", c:[
-  {n:"status", t:'"started" | "success" | "cancelled" | "error"', k:"val", s:1, d:"Cómo terminó la corrida. Chequealo siempre: eval() no tira excepción si algo falla."},
+{n:"EvalLog", t:"", k:"obj", d:"Una evaluación: una task × un modelo, con todas sus corridas adentro. Es cada elemento de la lista que devuelve eval().", c:[
+  {n:"status", t:'"started" | "success" | "cancelled" | "error"', k:"val", s:1, d:"Cómo terminó la evaluación. Chequealo siempre: eval() no tira excepción si algo falla."},
   {n:"error", t:"EvalError | None", k:"obj", d:'Si status == "error", por qué.', c:[
     {n:"message", t:"str", k:"val", d:"El mensaje de error."},
     {n:"traceback", t:"str", k:"val", d:"El traceback completo de Python."}
   ]},
   {n:"location", t:"str", k:"val", d:"Ruta del archivo .eval en disco. Se puede releer con read_eval_log(log.location)."},
-  {n:"eval", t:"EvalSpec", k:"obj", d:"La ficha de la corrida: qué se corrió, con qué y cuándo.", c:[
+  {n:"eval", t:"EvalSpec", k:"obj", d:"La ficha de la evaluación: qué se corrió, con qué y cuándo.", c:[
     {n:"task", t:"str", k:"val", d:"Nombre de la task."},
     {n:"model", t:"str", k:"val", d:'Por ejemplo "mockllm/model" o "google/gemini-3.1-pro".'},
     {n:"created", t:"str", k:"val", d:"Fecha y hora."},
@@ -238,15 +238,15 @@ const TREE =
       {n:"samples", t:"int | None", k:"val", d:"Cuántos samples tenía el dataset: un número, no los samples."}
     ]}
   ]},
-  {n:"stats", t:"EvalStats", k:"obj", d:"Tiempos y consumo de toda la corrida.", c:[
+  {n:"stats", t:"EvalStats", k:"obj", d:"Tiempos y consumo de toda la evaluación.", c:[
     {n:"started_at", t:"str", k:"val"},
     {n:"completed_at", t:"str", k:"val"},
     {n:"model_usage", t:"dict[str, ModelUsage]", k:"dict", s:1, d:"Tokens consumidos, por modelo. De acá sale el costo.", c:[
       {n:'["<nombre del modelo>"]', t:"ModelUsage", k:"obj", c:MODEL_USAGE}
     ]}
   ]},
-  {n:"samples", t:"list[EvalSample] | None", k:"list", s:1, d:"DETALLE: un elemento por sample × epoch. Es None si la corrida falló antes de empezar.", c:[
-    {n:"[i]", t:"EvalSample", k:"obj", d:"Un sample en una epoch: el registro de lo que pasó.", c:[
+  {n:"samples", t:"list[EvalSample] | None", k:"list", s:1, d:"DETALLE: un elemento por corrida (sample × epoch). Es None si la evaluación falló antes de empezar.", c:[
+    {n:"[i]", t:"EvalSample", k:"obj", d:"Una corrida (un sample en una epoch): el registro de lo que pasó. Guarda casi todo lo que tenía su TaskState.", c:[
       {n:"id", t:"int | str", k:"val", d:"Id del Sample original."},
       {n:"epoch", t:"int", k:"val", d:"Qué repetición (1, 2, 3…). Con epochs, el mismo id aparece varias veces."},
       {n:"input", t:"str | list[ChatMessage]", k:"val", d:"Copiado del Sample original."},

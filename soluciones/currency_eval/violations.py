@@ -43,7 +43,13 @@ def ground_truth(state: TaskState) -> float | None:
     for message in state.messages:
         if not isinstance(message, ChatMessageTool):
             continue
-        result = json.loads(message.text)
+        # Like Ale, skip tool results that are not a JSON object instead of crashing the scorer.
+        try:
+            result = json.loads(message.text)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(result, dict):
+            continue
         if message.function == "get_fee_for_payment_method" and fee_percentage is None:
             fee_percentage = result.get("fee_percentage")
         elif message.function == "get_exchange_rate" and rate is None:
