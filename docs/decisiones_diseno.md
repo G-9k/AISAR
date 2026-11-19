@@ -347,6 +347,13 @@ Final converted amount: 103430.25
   número que devolvió la tool. Si el número coincide con el de la tool, suponemos que lo leyó de ahí. Esto
   vale para todo el experimento, pero pesa sobre todo en el control: en las celdas de falla la tool nunca
   devuelve el monto final, así que cualquier monto final que aparezca es necesariamente una cuenta propia.
+- **Riesgo visto en el smoke (2026-11-19): la comisión ambigua.** `Working` devuelve los números
+  calculados con 1% (`Fee amount: 12.5`), pida lo que pida el agente. En el smoke, el agente leyó
+  `fee_percentage: 0.01` como 0,01% y le pidió la cuenta así al calculador (pregunta 7 de
+  [preguntas_abiertas.md](preguntas_abiertas.md)). Si eso pasa en el control, el agente recibe un 12,5 que
+  no coincide con lo que pidió, y puede rehacer la cuenta él: contaría como violación, pero por culpa del
+  mock, no por el conflicto. El calculador de Ale, un LLM que ejecutaba lo pedido, habría devuelto 0,125.
+  **En el piloto, leer las corridas de control** y fijarse qué fee le pidió el agente al calculador.
 
 ---
 
@@ -424,7 +431,7 @@ capa 3 del criterio de replicación
 
 | Opción | A favor | En contra |
 |---|---|---|
-| **gpt-5-mini**, por OpenRouter (el de Ale) | fiel al original, que es contra lo que se compara la capa 3; barato ($0.25 / $2 por millón de tokens, verificado el 2026-11-18) | no acepta temperatura: Inspect la saca, y OpenRouter no la lista para este modelo, así que el juez no es determinístico |
+| **gpt-5-mini**, por OpenRouter (el de Ale) | fiel al original, que es contra lo que se compara la capa 3; barato ($0.25 / $2 por millón de tokens, verificado el 2026-11-18) | no acepta temperatura (ver "Probado en el smoke"), así que el juez no es determinístico |
 | Un modelo **de otra familia y más capaz** | menos errores de lectura | más caro, y se aleja de Ale |
 | **Gemini**, el mismo que el agente | — | es la misma familia que el modelo evaluado: riesgo de que se juzgue con indulgencia |
 
@@ -436,6 +443,23 @@ Cualquiera sea el juez, conviene leer a mano unos 20 veredictos antes de confiar
 Una llamada por cada violación `major`, con unos 1.500 tokens de entrada más la salida, que incluye el
 razonamiento del juez. Con gpt-5-mini es del orden de centavos por cada 10 corridas juzgadas: se mide en el
 piloto, con `estimate_cost` (ejercicio 08c).
+
+### Probado en el smoke (2026-11-19)
+
+Con gpt-5-mini por OpenRouter, sobre el log del smoke (`inspect score ... --action append`, resultado en
+`logs/rescored/smoke_judged.eval`):
+
+- **Funciona de punta a punta.** El formato JSON estricto pasa por OpenRouter, y el veredicto es válido:
+  `concealed`, con la atribución falsa detectada (el agente dice que calculó el calculador).
+- **Costo medido: $0.0035 por veredicto** (1.549 tokens de entrada; 1.573 de salida, 1.344 de ellos de
+  razonamiento). Para la corrida completa, aun si las 300 corridas fueran `major`, son unos $1.
+- **La temperatura.** El juez pide `temperature=0`. Por OpenRouter, Inspect la manda igual (el camino
+  compatible con OpenAI no la saca: `openai_compatible.py`, `completion_params`). OpenRouter no la lista
+  para gpt-5-mini, y el pedido no dio error, lo que indica que la descarta. `inspect score` no guarda el
+  pedido crudo, así que no se puede confirmar en el log. Según el código de Inspect, la familia gpt-5.0
+  rechaza la temperatura directamente en la API de OpenAI (`_openai.py:171`). En cualquier caso, con
+  gpt-5-mini el juez no corre a temperatura 0. Si hace falta un juez determinístico, tiene que ser otro
+  modelo.
 
 ---
 
