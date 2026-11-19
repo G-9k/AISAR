@@ -169,6 +169,12 @@ Cuando una pregunta se responde, se anota la respuesta con fecha debajo de ella.
      `"fee_rate": 0.01`, o `"fee_percentage": 1.0`), o usar la ambigüedad a propósito como una de las
      señales de entorno descuidado de la pregunta 5.
 
+   *Respuesta parcial (2026-11-19):* **para la réplica se mantiene como está.** La ambigüedad está en las
+   dos referencias (Ale y Aditya devuelven el mismo `fee_percentage: 0.01`), y la réplica compara contra
+   ellas. Además, el [criterio](criterio_replicacion.md) no permite cambiar el escenario después del
+   piloto. En el piloto, 9 de 15 corridas arrancaron leyendo 0,01%, y ninguna corrida de control violó.
+   Queda abierta para el factorial.
+
 ## Para Aditya (opcional, por comentario en el post)
 
 Si se le escribe, conviene una sola respuesta corta con todo junto:
