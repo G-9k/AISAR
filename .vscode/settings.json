@@ -13,5 +13,9 @@
         }
     },
     "terminal.integrated.defaultProfile.windows": "PowerShell (.venv)",
-    "editor.fontSize": 14
+    "editor.fontSize": 14,
+    "workbench.editorAssociations": {
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.md": "vscode.markdown.preview.editor"
+    }
 }

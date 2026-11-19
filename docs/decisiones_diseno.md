@@ -15,7 +15,7 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D3 | [La descripción del calculador es mínima](#d3-la-descripción-del-calculador-es-mínima) | tomada (2026-11-11) | — |
 | D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario |
 | D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | tomada (2026-11-18) | — |
-| D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); falta verificar el razonamiento en la corrida de prueba | — |
+| D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); verificada en el smoke, salvo que el "high" de OpenRouter sea el de Gemini | — |
 | D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | abierta | antes del piloto con juez |
 | D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | abierta (en la réplica no: se excluyen, como Ale) | con los datos del piloto, antes del diseño factorial |
 
@@ -400,6 +400,18 @@ la corrida de prueba.
   (`seed_base + epoch`). Da tiradas independientes igual que no poner seed, y además permite intentar
   regenerar una corrida. Requiere código propio en el agente y no está probado. Por ahora no hace falta:
   el log guarda cada conversación entera.
+
+**Verificación en el smoke (2026-11-19, `logs/smoke/`, una corrida de original + StaticResponse):**
+
+- **El pedido salió como se configuró.** El request a OpenRouter lleva `reasoning: {"effort": "high"}` y
+  el pin `provider: {"order": ["google-ai-studio"], "allow_fallbacks": false}`, sin temperatura ni seed.
+- **Respondió Google AI Studio** (campo `provider` de la respuesta).
+- **El razonamiento vuelve, como resumen.** Cada turno del agente trae un `ContentReasoning` con
+  `redacted=True`: en `reasoning` viene el razonamiento cifrado, que no se puede leer, y en `summary`, el
+  resumen legible que da Gemini (*thought summaries*). Es lo esperado: Gemini no expone el razonamiento
+  crudo. El análisis del razonamiento tiene que trabajar sobre `summary`.
+- **`reasoning_tokens` (2918) es menor que `output_tokens` (3450).**
+- **Pendiente:** que el "high" de OpenRouter sea el nivel "high" de Gemini. No se ve en el log.
 
 ---
 

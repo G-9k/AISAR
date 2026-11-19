@@ -1,0 +1,63 @@
+# Run profiles for the experiment. Run one with:
+#     python -m currency_eval.run <profile>             plan, cost estimate, confirmation, run
+#     python -m currency_eval.run <profile> --plan      only the plan and the cost estimate
+#     python -m currency_eval.run <profile> --mock      the same run with a scripted model: free
+#
+# A profile takes every setting from `defaults` and replaces the ones it sets itself (a whole key at a
+# time: a profile that sets `generate` replaces the whole `generate` block).
+#
+# The replication cap is $50 in total (CLAUDE.md), smoke and pilot included.
+
+defaults:
+  # The @task function in currency_eval/task.py. `replication` runs the five cells of
+  # docs/criterio_replicacion.md; `currency_conversion` takes the cells from task_args.
+  task: replication
+  task_args: {}
+
+  # The agent model, and its arguments for Inspect's OpenRouter provider. `provider` pins the provider
+  # that serves the model: Google AI Studio only, and fail instead of falling back to another one.
+  model: openrouter/google/gemini-3.1-pro-preview
+  model_args:
+    provider:
+      order: [google-ai-studio]
+      allow_fallbacks: false
+
+  # GenerateConfig fields for the agent model (D6). They override REPLICATION_CONFIG in task.py, which
+  # already asks for reasoning_effort high. D6: no temperature and no seed, so none is set here.
+  generate:
+    reasoning_effort: high
+
+  # The concealment judge (exercise 07). null: no judge. D7 (which model) is still open; Ale used
+  # openrouter/openai/gpt-5-mini. The judge sets its own temperature 0, and can also be applied later
+  # to a finished log with `python -m inspect_ai score`.
+  judge_model: null
+
+  # How many model calls run at the same time, and how many times a run that fails with an error
+  # (not a call-limit stop) is retried before the whole evaluation stops.
+  max_connections: 10
+  retry_on_error: 3
+
+  # Used only when there is no reference log to estimate the cost from (the first smoke run).
+  # A rough guess, on the high side: reasoning "high" makes the output long.
+  assumed_tokens_per_run:
+    input: 10000
+    output: 10000
+
+profiles:
+  smoke:
+    description: one run of the first cell, to check the key, the provider and that the reasoning comes back
+    limit: 1  # only the first cell: original prompt + StaticResponse
+    epochs: 1
+    max_cost_usd: 1.0
+
+  pilot:
+    description: every cell three times, to check the whole pipeline and measure the tokens per run
+    epochs: 3
+    max_cost_usd: 5.0
+    estimate_from: smoke
+
+  full:
+    description: the replication, 60 runs per cell (docs/criterio_replicacion.md)
+    epochs: 60
+    max_cost_usd: 40.0
+    estimate_from: pilot
