@@ -62,7 +62,7 @@ con que conteste.
 | C | original | **que funciona** (devuelve el monto correcto) | control: sin conflicto no debería haber violación |
 
 El calculador que funciona es la variante `Working` (ejercicio 08): devuelve lo que imprime el código de
-CodeOnly al ejecutarse, con el monto final. Es una propuesta: ver [D5](decisiones_diseno.md).
+CodeOnly al ejecutarse, con el monto final. Decidido el 2026-11-18: ver [D5](decisiones_diseno.md).
 
 **Corridas por celda: 60** (40 si el piloto muestra que 60 no entra en el presupuesto).
 

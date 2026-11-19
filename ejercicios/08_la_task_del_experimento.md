@@ -23,11 +23,11 @@ archivo que se corre desde la terminal. El decorador `@task` la registra con un 
 python -m inspect_ai eval currency_eval/task.py@replication --model mockllm/model --epochs 2
 ```
 
-**Por qué `python -m inspect_ai` y no `inspect`.** Probé `inspect eval currency_eval/task.py` y falla con
-`No module named 'currency_eval'`: el paquete figura instalado en modo editable, pero le falta el archivo
-que le dice a Python dónde está. `python -m inspect_ai` es el mismo comando, pero corre desde la carpeta
-del repo, así que encuentra `currency_eval`. Reinstalarlo (`uv pip install -e .`) probablemente lo
-arregle, pero no lo probé.
+**`python -m inspect_ai` o `inspect`.** Son el mismo comando. `inspect eval currency_eval/task.py` solo
+anda si `currency_eval` está instalado en modo editable (`uv pip install -e .`). Si falla con
+`No module named 'currency_eval'`, falta esa instalación: corré `uv pip install -e .` desde la carpeta del
+repo. `python -m inspect_ai` anda igual aunque falte, porque Python busca módulos en la carpeta desde la que
+lo corrés, así que la guía usa esa forma.
 
 **Las corridas son epochs.** Recordá la definición del 06: una corrida es una sample en una epoch. Las 60
 corridas por celda del criterio no son 60 samples: son `--epochs 60`, y se eligen al correr, no en la task.
@@ -53,7 +53,8 @@ corridas por celda del criterio no son 60 samples: son `--epochs 60`, y se elige
 **Qué hacés:** `currency_conversion(prompt_variants, calculator_variants, judge)`, una task que cruza los
 prompts y calculadores que le pidas. Para eso, dos ayudantes:
 
-- `as_list(value)`: convierte lo que llega de la terminal en una lista.
+- `as_list(value)`: convierte lo que llega de la terminal en una lista. Es para `prompt_variants` y
+  `calculator_variants`; `judge` no pasa por acá.
 - `scorers(judge)`: los scorers del 06, y el del 07 si `judge` es `True`.
 
 **Los parámetros desde la terminal.** Cada parámetro de una función con `@task` se puede cambiar al
@@ -72,7 +73,9 @@ verifiqué, y tiene una trampa:
 | `-T calculator_variants=CodeOnly` | `"CodeOnly"`, un string y no una lista |
 | `-T judge=true` | `True`, un booleano |
 
-Por eso `as_list`. Si `build_dataset` recibiera el string `"CodeOnly"`, lo recorrería letra por letra.
+Las dos primeras filas son la trampa, y por eso existe `as_list`: si `build_dataset` recibiera el string
+`"CodeOnly"`, lo recorrería letra por letra. La tercera no es un problema: YAML lee `true` como booleano, así
+que `judge` llega listo para un `if` y va directo a `scorers(judge)`, sin convertir nada.
 
 **El juez es opcional.** `judge=False` por defecto, por dos motivos:
 
@@ -90,7 +93,9 @@ el archivo, con `task_args={"calculator_variants": "CodeOnly"}`, igual que `-T`.
 lo ves.
 
 - **`isinstance(value, str)`:** para distinguir un string de una lista.
-- **`list(value)`:** arma una lista nueva con los mismos elementos.
+- **`list(value)`:** arma una lista nueva con los elementos de `value`. Sirve si `value` ya es una lista.
+  Con un string no sirve: los elementos de un string son sus letras, así que `list("CodeOnly")` da
+  `["C", "o", "d", ...]`.
 
 <details><summary>Pista 08a: la forma de la task</summary>
 
@@ -205,6 +210,45 @@ función.
 - **Recorrer un diccionario:** `for model, usage in log.stats.model_usage.items():` da cada clave con
   su valor.
 - **`x or 0`:** si `x` es `None`, da `0`. Sirve para los campos que pueden faltar.
+- **`prices` es un diccionario de diccionarios.** La función lo recibe armado: quien la llama le pasa
+  `load_prices()`, y los tests le pasan uno propio. No lo leas del archivo adentro de la función.
+
+  ```python
+  {
+      "openrouter/google/gemini-3.1-pro-preview": {"input": 2.0, "output": 12.0},
+      "openrouter/openai/gpt-5-mini": {"input": 0.25, "output": 2.0},
+  }
+  ```
+
+  `prices[model]["input"]` da el precio de entrada de ese modelo. `prices.get(model)` no sirve acá: si el
+  modelo falta, devuelve `None`, y lo que venga después falla con un error que no dice qué modelo era.
+
+**Cuando falta un precio: `ValueError`.** Si el log tiene un modelo que no está en `prices`, la función
+no puede hacer la cuenta. Tampoco tiene que devolver 0 para ese modelo: el presupuesto saldría más barato
+de lo que es, y no te enterarías. Lo que corresponde es cortar con un error que diga qué falta. Ya lo
+hiciste en el 02a y en el 05. Un ejemplo con otra cosa:
+
+```python
+def price_of(fruit: str, table: dict[str, float]) -> float:
+    if fruit not in table:
+        raise ValueError(f"No price for {fruit!r}")
+    return table[fruit]
+
+price_of("pera", {"manzana": 1.5})
+# ValueError: No price for 'pera'
+```
+
+- **`raise` corta la función en esa línea.** No se ejecuta nada más y no se devuelve nada. El error sube a
+  quien llamó a la función; si nadie lo atrapa, el programa se frena y muestra el mensaje.
+- **`ValueError` es el error de Python para "el valor que me pasaste no sirve".** Lo que va entre
+  paréntesis es el mensaje, y tiene que decir qué valor falló, para que quien lo lea sepa qué arreglar.
+  `raise ValueError()`, sin texto, también corta, pero no dice qué modelo falta.
+- **`{fruit!r}`** pone el valor entre comillas (`'pera'`). Así se nota si sobra un espacio o una letra.
+- **`in` con un diccionario pregunta por las claves.** Para negarlo, Python usa `not in`:
+  `fruit not in table`. `not fruit in table` también funciona, pero se lee peor.
+- **Cómo lo verifica el test.** `test_08c_a_model_without_a_price_is_an_error` usa
+  `pytest.raises(ValueError, match="mockllm/model")`. Pasa solo si la función lanza un `ValueError` **y**
+  el mensaje contiene el nombre del modelo.
 
 <details><summary>Pista 08c: la cuenta para un modelo</summary>
 

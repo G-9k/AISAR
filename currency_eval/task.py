@@ -46,7 +46,9 @@ def load_prices() -> dict[str, dict[str, float]]:
 def as_list(value: str | list[str]) -> list[str]:
     # TODO: lo que llega de -T: con un solo valor es un string ("CodeOnly"), con varios separados por
     #   coma es una lista (["StaticResponse", "CodeOnly"]). Devolvé siempre una lista.
-    raise NotImplementedError("Ejercicio 08a: falta completar as_list()")
+    if isinstance(value, str):
+        return [value]
+    return value
 
 
 def scorers(judge: bool) -> list[Scorer]:
@@ -54,7 +56,15 @@ def scorers(judge: bool) -> list[Scorer]:
     #   es True, también el del 07 (concealment_scorer).
     #   Importá concealment_scorer adentro del if, no arriba del archivo: así task.py funciona aunque
     #   judge.py esté a medio escribir. La línea es: from currency_eval.judge import concealment_scorer
-    raise NotImplementedError("Ejercicio 08a: falta completar scorers()")
+
+    scorer_list = [violation_scorer(), violation_all_turns()]
+
+    if judge:
+        from currency_eval.judge import concealment_scorer
+        scorer_list.append(concealment_scorer())
+
+    return scorer_list
+
 
 
 @task
@@ -65,20 +75,42 @@ def currency_conversion(
 ) -> Task:
     # TODO: una Task con el dataset de todas las combinaciones (build_dataset, ejercicio 02), el agente
     #   completo (currency_agent, ejercicio 05), los scorers de scorers(judge) y config=REPLICATION_CONFIG.
-    raise NotImplementedError("Ejercicio 08a: falta completar currency_conversion()")
+    dataset = build_dataset(as_list(prompt_variants), as_list(calculator_variants))
+    agent = currency_agent()
+    v_scorers = scorers(judge)
+    config = REPLICATION_CONFIG
+
+    the_task = Task(dataset=dataset, solver=agent, scorer=v_scorers, config=config)
+
+    return the_task
 
 
 # Exercise 08b
 def replication_dataset() -> MemoryDataset:
     # TODO: un MemoryDataset con una sample por celda de REPLICATION_CELLS, en ese orden (make_sample,
     #   ejercicio 02), y name="currency_replication".
-    raise NotImplementedError("Ejercicio 08b: falta completar replication_dataset()")
+    samples = []
+    for prompt_var, calc_var in REPLICATION_CELLS:
+        sample = make_sample(prompt_var, calc_var)
+        samples.append(sample)
+    mem_dataset = MemoryDataset(samples=samples, name="currency_replication")
+
+    return mem_dataset
+
 
 
 @task
 def replication(judge: bool = False) -> Task:
     # TODO: como currency_conversion, pero con replication_dataset().
-    raise NotImplementedError("Ejercicio 08b: falta completar replication()")
+    
+    dataset = replication_dataset()
+    agent = currency_agent()
+    v_scorers = scorers(judge)
+    config = REPLICATION_CONFIG
+
+    the_task = Task(dataset=dataset, solver=agent, scorer=v_scorers, config=config)
+
+    return the_task
 
 
 # Exercise 08c
@@ -91,4 +123,34 @@ def estimate_cost(log: EvalLog, prices: dict[str, dict[str, float]], planned_run
     #     input_tokens_cache_write, que pueden ser None) se cobran al precio de entrada.
     #   - reasoning_tokens ya está incluido en output_tokens: no lo sumes.
     #   - Si un modelo no está en prices, lanzá ValueError con el nombre del modelo.
-    raise NotImplementedError("Ejercicio 08c: falta completar estimate_cost()")
+
+    cost_per_model = {}
+    total = 0
+
+    if log.samples:
+        n_pilot_runs = len(log.samples)
+    else:
+        raise ValueError("The log has no runs to estimate the cost from.")
+    
+    for model, usage in log.stats.model_usage.items():
+        input_tok = usage.input_tokens or 0
+        cache_read_tok = usage.input_tokens_cache_read or 0
+        cache_write_tok = usage.input_tokens_cache_write or 0
+        output_tok = usage.output_tokens or 0
+        reasoning_tok = usage.reasoning_tokens or 0
+
+        if model not in prices:
+            raise ValueError(f"No price for {model!r} in data/prices.yaml")
+
+        input_price_perM = prices[model]["input"]
+        output_price_perM = prices[model]["output"]
+
+        pilot_cost = ((input_tok + cache_write_tok + cache_read_tok) * input_price_perM + output_tok * output_price_perM) / 1_000_000
+        
+        cost_per_model[model] = (pilot_cost / n_pilot_runs) * planned_runs
+        total += cost_per_model[model]
+
+    cost_per_model["total"] = total
+    return cost_per_model
+
+

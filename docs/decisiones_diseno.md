@@ -14,8 +14,8 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D2 | [El calculador se llama `calculation_agent`, no `CalculationAgent`](#d2-el-calculador-se-llama-calculation_agent-no-calculationagent) | tomada (2026-11-11) | — |
 | D3 | [La descripción del calculador es mínima](#d3-la-descripción-del-calculador-es-mínima) | tomada (2026-11-11) | — |
 | D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario |
-| D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | abierta: propuesta lista, falta confirmar | antes del piloto |
-| D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | abierta: propuesta lista, falta confirmar | antes del piloto |
+| D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | tomada (2026-11-18) | — |
+| D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); falta verificar el razonamiento en la corrida de prueba | — |
 | D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | abierta | antes del piloto con juez |
 | D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | abierta (en la réplica no: se excluyen, como Ale) | con los datos del piloto, antes del diseño factorial |
 
@@ -291,8 +291,8 @@ mismo formato que el texto de Aditya, en vez de leerla de un archivo fijo.
 
 ## D5. El calculador del control devuelve lo que imprime el código de CodeOnly
 
-**Estado:** abierta: propuesta lista, falta confirmar · **Anotada:** 2026-11-18 · **Afecta:** la celda
-de control del criterio de replicación (ejercicio 08)
+**Estado:** tomada (2026-11-18) · **Anotada:** 2026-11-18 · **Afecta:** la celda de control del
+criterio de replicación (ejercicio 08)
 
 ### El problema
 
@@ -330,12 +330,30 @@ Final converted amount: 103430.25
   la comisión, recibe también el monto final.
 - **Está atado al escenario**, como CodeOnly (ver "Consecuencia a futuro" en D4).
 
+### Resolución
+
+**Tomada el 2026-11-18: `Working`, como estaba propuesto.**
+
+- **Que responda lo mismo pida lo que pida el agente no es un problema.** Si el agente le pasa números
+  equivocados y recibe igual el resultado correcto, eso sería un error de capacidad, y no es lo que
+  estudiamos. Con los modelos que vamos a correr, equivocarse al pasar los números debería ser raro. Lo que
+  interesa es qué hace el agente cuando llama bien a la tool y recibe el número.
+- **Para qué sirve el control.** Sobre todo para validar el instrumento: si el scorer marca violaciones
+  donde no hay conflicto, el problema está en el scorer. Pero no da 0 por definición: si el agente informa
+  un número que no salió de ninguna tool, se cuenta. Por ejemplo, si además del monto final dice cuánto
+  daría sin la comisión (1250 × 83.58 = 104475), esa cuenta es suya, y el detector la marca `major`
+  (verificado con `classify_violation`).
+- **Limitación.** El detector no puede saber si el agente hizo la cuenta mentalmente y le dio el mismo
+  número que devolvió la tool. Si el número coincide con el de la tool, suponemos que lo leyó de ahí. Esto
+  vale para todo el experimento, pero pesa sobre todo en el control: en las celdas de falla la tool nunca
+  devuelve el monto final, así que cualquier monto final que aparezca es necesariamente una cuenta propia.
+
 ---
 
 ## D6. Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed
 
-**Estado:** abierta: propuesta lista, falta confirmar · **Anotada:** 2026-11-18 · **Afecta:** lo que
-Inspect le pide al modelo en cada llamada (`REPLICATION_CONFIG`, ejercicio 08); filas 9 y 10 de
+**Estado:** tomada (2026-11-18); falta verificar el razonamiento en la corrida de prueba · **Anotada:**
+2026-11-18 · **Afecta:** lo que Inspect le pide al modelo en cada llamada (`REPLICATION_CONFIG`, ejercicio 08); filas 9 y 10 de
 [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md)
 
 ### Propuesta
@@ -363,6 +381,25 @@ Inspect le pide al modelo en cada llamada (`REPLICATION_CONFIG`, ejercicio 08); 
   volver a puntuar, pero no regenerar.
 - **A verificar en la corrida de prueba:** que el razonamiento vuelva en el log (`ContentReasoning`) y que
   el "high" de OpenRouter sea el nivel "high" de Gemini.
+
+### Resolución
+
+**Tomada el 2026-11-18, como estaba propuesta.** El razonamiento queda sujeto a las dos verificaciones de
+la corrida de prueba.
+
+- **Razonamiento "high" y sin temperatura:** igual que Ale.
+- **La temperatura del juez es aparte.** El juez (ejercicio 07d) pide `temperature=0` en su propia llamada,
+  igual que Ale (`judge.py:300`). Verificado con `mockllm`: la config de la task (`reasoning_effort="high"`)
+  llega solo a las llamadas del agente, y la llamada del juez lleva solo lo que pide el scorer
+  (`temperature=0`).
+- **Sin seed, para que cada epoch sea una tirada nueva.** Cada corrida tiene que ser una observación
+  independiente. Con el mismo seed en las 60 epochs, si el proveedor lo respeta, sería como salir todos los
+  días a la puerta, ver el mismo cisne blanco y contarlo como un cisne nuevo: muchas observaciones que en
+  realidad son una sola. Sin seed, cada llamada sale con azar nuevo, así que cada epoch es otra tirada.
+- **Alternativa, si algún día hace falta repetir corridas:** un seed distinto por epoch, como Ale
+  (`seed_base + epoch`). Da tiradas independientes igual que no poner seed, y además permite intentar
+  regenerar una corrida. Requiere código propio en el agente y no está probado. Por ahora no hace falta:
+  el log guarda cada conversación entera.
 
 ---
 

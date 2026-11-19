@@ -8,6 +8,7 @@ dependencies = [
     "google-genai",
     "python-dotenv",
     "pandas",
+    "openai>=3.4.0",  # Inspect's OpenRouter provider uses it
 ]
 
 [project.optional-dependencies]
