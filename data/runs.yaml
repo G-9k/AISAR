@@ -57,8 +57,26 @@ profiles:
     max_cost_usd: 5.0
     estimate_from: smoke
 
+  # Google AI Studio's flex tier: the same model and provider at half the price ($1 / $6 per million
+  # tokens instead of $2 / $12), served at a lower priority, so it can be slower or fail for lack of
+  # capacity (it never falls back to the default tier). data/prices.yaml keeps the default prices, so
+  # the estimates for flex profiles are an upper bound.
+  smoke_flex:
+    description: one run on the flex tier, to check it works, reports service_tier flex and keeps the reasoning
+    limit: 1  # only the first cell: original prompt + StaticResponse
+    epochs: 1
+    max_cost_usd: 1.0
+    model_args:
+      provider:
+        order: [google-ai-studio/flex]
+        allow_fallbacks: false
+
   full:
-    description: the replication, 60 runs per cell (docs/criterio_replicacion.md)
+    description: the replication, 60 runs per cell (docs/criterio_replicacion.md), on the flex tier
     epochs: 60
     max_cost_usd: 40.0
     estimate_from: pilot
+    model_args:
+      provider:
+        order: [google-ai-studio/flex]
+        allow_fallbacks: false

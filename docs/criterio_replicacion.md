@@ -172,3 +172,13 @@ Todos anteriores al piloto, así que no rompen la regla de cambios.
 - **2026-11-11.** El prompt clarificado de Aditya está en su comentario: las celdas 3 y 4 ya no dependen de
   pedírselo. Su n (~40-50 por condición) se estimó de su gráfico. Se fija OpenRouter como vía de acceso.
   Se descarta Gemini 3 Flash: no tiene resultados de referencia, así que no sirve para la réplica.
+- **2026-11-19, después del piloto.** La corrida completa usa el tier **flex** de Google AI Studio
+  (`provider.order: [google-ai-studio/flex]`, sin fallback) en vez del tier normal: el mismo modelo
+  (`gemini-3.1-pro-preview-20260219`) y el mismo proveedor, servido con menor prioridad, a la mitad de
+  precio ($1 / $6 por millón de tokens en vez de $2 / $12). **Motivo:** costo. No toca los umbrales, las
+  capas ni las celdas. El piloto corrió en el tier normal, así que es una diferencia entre piloto y corrida
+  completa, anotada en la fila 18 de [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md).
+  Antes de la corrida completa, un smoke en flex (`smoke_flex`) verifica que funcione, que la respuesta
+  informe `service_tier: "flex"` y que el razonamiento siga llegando. Se descartó la variante `:batch`: es
+  asincrónica (hasta 24 h por tanda, 96 h en Vertex), solo la sirve Vertex, e Inspect no la soporta para
+  OpenRouter.

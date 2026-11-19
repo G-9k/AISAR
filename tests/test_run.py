@@ -19,7 +19,7 @@ def forbid_input(prompt=""):
 
 
 def test_given_every_profile_loads():
-    for name in ("smoke", "pilot", "full"):
+    for name in ("smoke", "smoke_flex", "pilot", "full"):
         settings = load_profile(name)
         assert settings["model"] and settings["epochs"] >= 1 and settings["max_cost_usd"] > 0
 
@@ -27,6 +27,8 @@ def test_given_every_profile_loads():
 def test_given_a_profile_replaces_the_defaults():
     assert load_profile("smoke")["limit"] == 1
     assert "limit" not in load_profile("pilot")
+    assert load_profile("pilot")["model_args"]["provider"]["order"] == ["google-ai-studio"]
+    assert load_profile("full")["model_args"]["provider"]["order"] == ["google-ai-studio/flex"]
 
 
 def test_given_an_unknown_profile_is_an_error():
