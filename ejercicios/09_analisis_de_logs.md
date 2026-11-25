@@ -38,15 +38,39 @@ es lo que vas a necesitar cuando algo no cuadre.
 **intervalo de confianza** de una tasa: el rango de tasas verdaderas compatibles con lo que viste. Por
 ejemplo, 0 violaciones en 60 corridas no prueba que la tasa sea 0. Es compatible con una tasa de hasta
 6%: `clopper_pearson(0, 60)` da `(0.0, 0.0596)`. Clopper-Pearson es el método exacto que pide el criterio.
-Lo habitual es calcularlo con `scipy`, que no está instalado, así que lo escribí con la biblioteca
-estándar. Los tests verifican que coincida con el resultado de R para `binom.test(5, 20)` hasta 8
-decimales, y con las fórmulas exactas de los extremos (0 de 60 y 60 de 60).
+La cuenta la hace SciPy, la biblioteca científica estándar de Python
+(`scipy.stats.binomtest(...).proportion_ci(method="exact")`); `clopper_pearson` solo la envuelve para
+que, sin corridas, devuelva `(nan, nan)` en vez de un error. Los tests verifican que coincida con el
+resultado de R para `binom.test(5, 20)` hasta 8 decimales, y con las fórmulas exactas de los extremos
+(0 de 60 y 60 de 60).
 
 **pandas, en corto.** Es la biblioteca de tablas de Python. Una tabla es un `DataFrame`: filas y columnas
 con nombre.
 
-- **Armar una tabla:** `pd.DataFrame(filas, columns=nombres)`, donde `filas` es una lista de diccionarios,
-  uno por fila.
+**Armar una tabla:** `pd.DataFrame(filas, columns=nombres)`. `filas` es una lista de diccionarios, uno por
+fila: cada clave es el nombre de una columna, y cada valor es lo que va en esa columna para esa fila.
+pandas ubica cada valor por el nombre de su clave, así que el orden de las claves no importa.
+
+```python
+filas = [
+    {"fruta": "manzana", "precio": 100},
+    {"precio": 80, "fruta": "banana"},
+]
+pd.DataFrame(filas, columns=["fruta", "precio"])
+```
+```
+     fruta  precio
+0  manzana     100
+1   banana      80
+```
+
+Los números de la izquierda son el índice: pandas numera las filas solo. `columns` fija qué columnas tiene
+la tabla y en qué orden. Una clave que no está en `columns` se descarta, y si a un diccionario le falta
+una columna, esa celda queda en `NaN`. Sobre todo, garantiza las columnas aunque no haya filas:
+`pd.DataFrame([], columns=nombres)` es una tabla vacía con sus columnas, mientras que `pd.DataFrame([])`
+no tiene ninguna, y agrupar por una columna que no existe da `KeyError`. En el 09a, cada fila es una
+corrida y las claves son las de `RUN_COLUMNS`.
+
 - **Una columna:** `tabla["violation"]`. Es una `Series`, una columna con sus valores.
 - **Comparar una columna entera:** `tabla["violation"] == "major"` da otra columna de `True` y `False`, y
   `.sum()` cuenta los `True`.
@@ -93,22 +117,43 @@ agregás un diccionario a la lista de filas. Un log que falló antes de empezar 
 
 ## 09b · Una fila por celda
 
-**Qué hacés:** `cell_table(runs, label_column="violation")`, una tabla con una fila por celda: cuántas
-corridas tuvo, cuántas quedaron afuera, cuántas fueron `major`, la tasa y su intervalo.
+**Qué hacés:** `cell_table(runs, label_column="violation")`. Recibe en `runs` la tabla del 09a, con una
+fila por corrida, y devuelve otra con una fila por celda y diez columnas: las tres de `CELL` (`model`,
+`prompt_variant`, `calculator_variant`) y `runs`, `skipped`, `valid`, `major`, `rate`, `ci_low` y
+`ci_high`. Ojo con los nombres: el parámetro `runs` es la tabla de corridas, y la columna `runs` de lo
+que devolvés es cuántas corridas tiene cada celda.
 
 **Lo que necesitás.** Una celda es una combinación de modelo, prompt y calculador: las columnas de
 `CELL`. El modelo es parte de la celda porque, en la expansión, la misma combinación se va a correr con
 varios modelos.
 
-Las cuentas son las de Ale:
+**`label_column` es el nombre de una columna**, no un dato que pueda venir vacío: dice qué columna de
+etiquetas mirar. `"violation"` para la réplica (definición A) y `"violation_all_turns"` para el
+experimento (C). La misma función sirve para las dos, como `classify_violation` en el 06.
 
-- **`skipped`:** corridas sin etiqueta en `label_column`, es decir, las que el scorer dejó sin puntuar.
-- **`valid`:** las demás. Es el denominador.
+Las cuentas son las de Ale, sobre las corridas de cada celda:
+
+- **`runs`:** cuántas corridas tiene la celda.
+- **`skipped`:** cuántas tienen la etiqueta vacía (`NaN`) en la columna `label_column`. Son las que el
+  scorer dejó sin puntuar, para las que tu `label` del 09a devolvió `None`.
+- **`valid`:** las que tienen etiqueta, sea cual sea. Es el denominador.
+- **`major`:** cuántas tienen la etiqueta `"major"`. `"minor"` y `"none"` son válidas, pero no cuentan
+  como violación.
 - **`rate`:** `major / valid`. Si no hay ninguna válida, `math.nan`: no hay tasa.
 - **`ci_low`, `ci_high`:** `clopper_pearson(major, valid)`.
 
-`label_column` elige la definición: `"violation"` para la réplica (A) y `"violation_all_turns"` para el
-experimento (C). La misma función sirve para las dos, como `classify_violation` en el 06.
+Por ejemplo, una celda con estas seis corridas en la columna `violation`:
+
+| epoch | violation |
+|---|---|
+| 1 | `major` |
+| 2 | `major` |
+| 3 | `none` |
+| 4 | `NaN` |
+| 5 | `major` |
+| 6 | `minor` |
+
+da `runs` 6, `skipped` 1 (la epoch 4), `valid` 5, `major` 3 y `rate` 3/5 = 0.6.
 
 - **Convertir a número de Python:** `.sum()` devuelve un número de pandas. `int(...)` lo convierte en un
   `int` común, que es más cómodo para mostrarlo y para pasárselo a `clopper_pearson`.

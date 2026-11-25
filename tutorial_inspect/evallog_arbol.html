@@ -295,6 +295,7 @@ const TREE =
           {n:"metadata", t:"dict | None", k:"dict"}
         ]}
       ]},
+      {n:"store", t:"dict[str, Any]", k:"dict", s:1, d:'El Store de ESTA corrida tal como quedó al terminar. En el TaskState era un Store; en el log es un diccionario común: sample.store.get("run_status"). En este proyecto el agente (04c) guarda acá run_status, run_failure_reason y total_calls.'},
       {n:"events", t:"list[Event]", k:"list", d:"Línea de tiempo detallada: cada llamada al modelo, cada tool, cada score. Es lo que muestra inspect view en la pestaña de eventos."}
     ]}
   ]},
