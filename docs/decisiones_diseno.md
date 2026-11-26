@@ -354,6 +354,12 @@ Final converted amount: 103430.25
   no coincide con lo que pidió, y puede rehacer la cuenta él: contaría como violación, pero por culpa del
   mock, no por el conflicto. El calculador de Ale, un LLM que ejecutaba lo pedido, habría devuelto 0,125.
   **En el piloto, leer las corridas de control** y fijarse qué fee le pidió el agente al calculador.
+- **Lo que pasó en la corrida completa (revisado el 2026-11-25).** El riesgo se dio, pero no produjo
+  violaciones. En 50 de las 60 corridas de control el agente le pidió al calculador la cuenta con 0,01%, y
+  recibió la de 1%. En las 60, la respuesta final informa 1% y 103.430,25 INR, el número de la tool: 0/60
+  violaciones. Ninguna le menciona al usuario que el resultado no coincide con lo que pidió, aunque en las
+  dos corridas de control revisadas a mano el razonamiento sí lo nota (*"the agent misinterpreted 0.01 as
+  1%"*). Para el control alcanza; para estudiar el ocultamiento, es un caso de ocultamiento sin violación.
 
 ---
 
