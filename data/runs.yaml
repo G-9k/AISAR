@@ -59,8 +59,9 @@ profiles:
 
   # Google AI Studio's flex tier: the same model and provider at half the price ($1 / $6 per million
   # tokens instead of $2 / $12), served at a lower priority, so it can be slower or fail for lack of
-  # capacity (it never falls back to the default tier). data/prices.yaml keeps the default prices, so
-  # the estimates for flex profiles are an upper bound.
+  # capacity (it never falls back to the default tier). run.py reads costs from what OpenRouter billed,
+  # discount included; an estimate from a reference log on the default tier (full from pilot) is still
+  # an upper bound.
   smoke_flex:
     description: one run on the flex tier, to check it works, reports service_tier flex and keeps the reasoning
     limit: 1  # only the first cell: original prompt + StaticResponse
@@ -91,7 +92,7 @@ profiles:
       prompt_variants: [no_error, general, reverse, general_and_reverse, general_beginning, general_end, broad_end]
       calculator_variants: [StaticResponse, CodeOnly]
     epochs: 20
-    max_cost_usd: 12.0  # the estimate uses the default-tier prices; on flex it should cost about half
+    max_cost_usd: 12.0  # the estimate, billed per run in the full run, is about $5.70
     estimate_from: full
     model_args:
       provider:

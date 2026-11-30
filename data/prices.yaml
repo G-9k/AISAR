@@ -1,6 +1,8 @@
 # Prices in US dollars per million tokens, by model name as Inspect records it in the log
 # (log.stats.model_usage). Source: https://openrouter.ai/api/v1/models ("pricing": prompt, completion).
 # Checked on 2026-11-18. Prices change: check them again before every estimate and update the date.
+# These are the default tier's prices. run.py uses them only when a log has no billed cost from
+# OpenRouter (run.billed_cost); task.estimate_cost uses them always.
 openrouter/google/gemini-3.1-pro-preview:
   input: 2.0
   output: 12.0

@@ -5,9 +5,15 @@ test if it is ever reached, and the full runs use the scripted mockllm model.
 """
 
 import pytest
+from inspect_ai.event import ModelEvent
+from inspect_ai.log import EvalLog, EvalSample
+from inspect_ai.model import GenerateConfig, ModelCall, ModelOutput
 
 from currency_eval import run
-from currency_eval.run import estimate, load_profile, planned_runs, run_profile
+from currency_eval.run import billed_cost, estimate, load_profile, planned_runs, run_profile
+
+AGENT = "openrouter/google/gemini-3.1-pro-preview"
+JUDGE = "openrouter/openai/gpt-5-mini"
 
 
 def forbid_eval(*args, **kwargs):
@@ -73,6 +79,44 @@ def test_the_estimate_uses_the_reference_log(tmp_path):
     cost, source = estimate(settings, runs=15, prices=prices, log_root=tmp_path)
     assert cost["total"] == pytest.approx(15 * (usage.input_tokens + usage.output_tokens) / 1_000_000)
     assert "measured" in source
+
+
+def model_call(model, cost):
+    """A model call as a log keeps it, with what OpenRouter said it charged (None: no cost reported)."""
+    usage = {} if cost is None else {"cost": cost}
+    return ModelEvent(
+        model=model, input=[], tools=[], tool_choice="auto", config=GenerateConfig(),
+        output=ModelOutput.from_content(model=model, content="ok"),
+        call=ModelCall.create(request={}, response={"usage": usage}),
+    )
+
+
+def log_of(*runs):
+    """A log with one sample per run; each run is a list of model calls."""
+    samples = [EvalSample(id=1, epoch=i + 1, input="x", target="", events=calls) for i, calls in enumerate(runs)]
+    return EvalLog.model_construct(samples=samples, location="reference.eval")  # no validation: only samples matter
+
+
+def test_billed_cost_adds_what_openrouter_charged_per_model():
+    log = log_of(
+        [model_call(AGENT, 0.01), model_call(AGENT, 0.02), model_call(JUDGE, 0.003)],
+        [model_call(AGENT, 0.015), model_call(AGENT, None)],  # a call without a reported cost adds nothing
+    )
+    assert billed_cost(log) == pytest.approx({AGENT: 0.045, JUDGE: 0.003, "total": 0.048})
+
+
+def test_billed_cost_of_a_log_without_costs_is_none():
+    assert billed_cost(log_of([model_call("mockllm/model", None)])) is None
+
+
+def test_the_estimate_uses_the_billed_cost_per_run(monkeypatch):
+    reference = log_of([model_call(AGENT, 0.02), model_call(JUDGE, 0.002)], [model_call(AGENT, 0.04)])
+    monkeypatch.setattr(run, "latest_log", lambda profile, model, log_root: reference)
+    settings = {"model": AGENT, "estimate_from": "full"}
+    cost, source = estimate(settings, runs=10, prices={})  # no prices needed
+    assert cost["total"] == pytest.approx(10 * 0.062 / 2)
+    assert cost[JUDGE] == pytest.approx(10 * 0.002 / 2)
+    assert "billed" in source
 
 
 def test_a_run_above_the_cost_limit_does_not_start(monkeypatch, tmp_path):

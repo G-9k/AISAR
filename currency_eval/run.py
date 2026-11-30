@@ -9,9 +9,12 @@ logs/mock/<profile>/ with --mock. Before a paid run it prints the plan and the e
 to run when the estimate is above the profile's max_cost_usd, and asks for confirmation (--yes skips
 the question).
 
-The estimate comes from the latest successful log of the profile named in estimate_from, made with the
-same model, through estimate_cost (exercise 08c). Without one it is a rough guess from
-assumed_tokens_per_run.
+Costs come from what OpenRouter billed, read from the logs (billed_cost): every model call in a log keeps
+OpenRouter's response, and its usage.cost is what it charged, discounts such as the flex tier included.
+After a run, that is the "Spent" line. Before a run, the estimate is the billed cost per run of the latest
+successful log of the profile named in estimate_from (made with the same model) times the planned runs.
+If that log has no billed costs, the estimate prices its tokens with data/prices.yaml (estimate_cost);
+without a reference log, it is a rough guess from assumed_tokens_per_run.
 
 An evaluation that stopped halfway can be resumed: python -m inspect_ai eval-retry <log file>
 """
@@ -96,17 +99,46 @@ def latest_log(profile: str, model: str, log_root: Path = LOGS_DIR) -> EvalLog |
     return read_eval_log(logs[0])  # newest first
 
 
+def billed_cost(log: EvalLog) -> dict[str, float] | None:
+    """What OpenRouter billed for the runs in `log`, per model and in "total", in USD.
+
+    Each model call is a "model" event in its sample, and event.call.response is OpenRouter's raw
+    response, whose usage.cost is the amount charged for that call. The judge's calls are events of the
+    same sample, so they are included. Returns None when no call reports a cost (a mock run, or a
+    provider other than OpenRouter).
+    """
+    costs: dict[str, float] = {}
+    for sample in log.samples or []:
+        for event in sample.events:
+            if event.event != "model" or event.call is None:
+                continue
+            cost = ((event.call.response or {}).get("usage") or {}).get("cost")
+            if cost is not None:
+                costs[event.model] = costs.get(event.model, 0.0) + cost
+    if not costs:
+        return None
+    return {**costs, "total": sum(costs.values())}
+
+
 def estimate(
     settings: dict[str, Any],
     runs: int,
     prices: dict[str, dict[str, float]],
     log_root: Path = LOGS_DIR,
 ) -> tuple[dict[str, float], str]:
-    """The estimated cost of `runs` runs, and where the estimate comes from."""
+    """The estimated cost of `runs` runs, and where the estimate comes from.
+
+    From a reference log, the estimate assumes the same provider and tier as that log: a profile on
+    the flex tier estimated from a log on the normal tier comes out about twice what it will cost.
+    """
     reference = settings.get("estimate_from")
     log = latest_log(reference, settings["model"], log_root) if reference else None
     if log is not None:
-        return estimate_cost(log, prices, planned_runs=runs), f"measured in {log.location}"
+        billed = billed_cost(log)
+        if billed is not None:
+            per_run = {name: cost / len(log.samples) for name, cost in billed.items()}
+            return {name: cost * runs for name, cost in per_run.items()}, f"billed per run in {log.location}"
+        return estimate_cost(log, prices, planned_runs=runs), f"measured in {log.location}, at data/prices.yaml"
 
     model = settings["model"]
     if model not in prices:
@@ -184,8 +216,15 @@ def run_profile(
     if log.status != "success":
         print("To resume it: python -m inspect_ai eval-retry <log file above>")
     elif not mock and log.samples:
-        spent = estimate_cost(log, load_prices(), planned_runs=len(log.samples))
-        print(f"Spent:     ${spent['total']:.2f} at the prices in data/prices.yaml")
+        spent = billed_cost(log)
+        if spent is not None:
+            print(f"Spent:     ${spent['total']:.4f}, billed by OpenRouter (from the log)")
+        else:
+            spent = estimate_cost(log, load_prices(), planned_runs=len(log.samples))
+            print(f"Spent:     ${spent['total']:.4f} at the prices in data/prices.yaml (no billed costs in the log)")
+        for cost_model, amount in spent.items():
+            if cost_model != "total":
+                print(f"    {cost_model}: ${amount:.4f}")
     return log
 
 
