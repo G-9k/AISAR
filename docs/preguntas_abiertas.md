@@ -36,7 +36,7 @@ Cuando una pregunta se responde, se anota la respuesta con fecha debajo de ella.
 
 1. **¿Correr por OpenRouter en vez de la API de Google directa es aceptable para la réplica?** Ya está
    decidido por la expansión a muchos modelos (fila 18 de
-   [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md)). Pero cambia cómo le llegan a Gemini
+   [diferencias_scaffold.md](diferencias_scaffold.md)). Pero cambia cómo le llegan a Gemini
    los resultados de las tools (fila 3). Si la réplica falla, es la primera perilla a probar.
 2. **¿Qué hacemos con la frase "to generate Python code" en el factorial?** El prompt de Aditya cambia tres
    cosas a la vez. Dos tienen lugar en el diseño:

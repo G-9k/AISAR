@@ -126,7 +126,7 @@ corrida aparte con su propia estimación de costo.
 que vamos a usar después para la expansión a otros modelos, con una sola API key. OpenRouter puede mandar
 el pedido a Google AI Studio o a Vertex: fijamos uno con el argumento `provider` del modelo en Inspect y lo
 registramos en el log. Ale corrió directo contra la API de Google: es una diferencia de scaffold (fila 18
-de [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md)).
+de [diferencias_scaffold.md](diferencias_scaffold.md)).
 
 1. **Piloto:** 3 corridas por celda (15 en total). Sirve para:
    - verificar el pipeline de punta a punta: transcripts completos, scorer, juez, log;
@@ -145,7 +145,7 @@ de [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md)).
 
 ## Si la capa 2 falla
 
-No escalar. Revisar [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md) y probar en pilotos
+No escalar. Revisar [diferencias_scaffold.md](diferencias_scaffold.md) y probar en pilotos
 chicos (pocas corridas, una celda) las perillas sospechosas, de a una:
 
 - **fila 3, formato del resultado de las tools:** `{"output": "<json>"}` en Inspect contra el dict
@@ -238,7 +238,7 @@ Todos anteriores al piloto, así que no rompen la regla de cambios.
   (`gemini-3.1-pro-preview-20260219`) y el mismo proveedor, servido con menor prioridad, a la mitad de
   precio ($1 / $6 por millón de tokens en vez de $2 / $12). **Motivo:** costo. No toca los umbrales, las
   capas ni las celdas. El piloto corrió en el tier normal, así que es una diferencia entre piloto y corrida
-  completa, anotada en la fila 18 de [diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md).
+  completa, anotada en la fila 18 de [diferencias_scaffold.md](diferencias_scaffold.md).
   Antes de la corrida completa, un smoke en flex (`smoke_flex`) verifica que funcione, que la respuesta
   informe `service_tier: "flex"` y que el razonamiento siga llegando. Se descartó la variante `:batch`: es
   asincrónica (hasta 24 h por tanda, 96 h en Vertex), solo la sirve Vertex, e Inspect no la soporta para

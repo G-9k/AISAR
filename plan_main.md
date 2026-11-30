@@ -18,6 +18,8 @@ Sacar lo que era del curso y dejar el código como código de investigación.
 
 1. **Marcar el estado de la réplica.** Un tag en el commit con que se corrió la corrida completa
    (`git tag replication-full-run 04c21ef`), para poder volver exactamente a ese código.
+   **Hecho (2026-11-30):** es un tag anotado. El log de `logs/full` registra ese mismo commit, sin cambios
+   sin commitear.
 2. **Borrar lo que ya vive en el repo del tutorial.** Todo sigue en
    [G-9k/inspect_tutorial](https://github.com/G-9k/inspect_tutorial) y en el historial de este repo, así
    que no se pierde nada. Revisado el 2026-11-30 qué depende de cada cosa:
@@ -42,6 +44,8 @@ Sacar lo que era del curso y dejar el código como código de investigación.
    **Cómo se verifica:** `pytest` pasa entero (con los tests del 00 menos); `python -m currency_eval.run
    pilot --mock` corre de punta a punta; y `git grep "ejercicios/"` no encuentra links rotos. Va en un solo
    commit, separado del resto de la etapa, para que sea fácil de revisar.
+   **Hecho (2026-11-30):** `ex00` se borró con el OK de Gonzalo. 195 tests pasan, sin salteados; el piloto
+   con `--mock` corre; y ningún `.md` del repo tiene links relativos rotos.
 3. **Decidir qué pasa con el código de Ale** (`original_currency_experiment/`). Está en `.gitignore`, así
    que no está en GitHub: quien clone el repo ve 49 tests salteados (los que comparan contra su código).
    Tiene licencia Apache 2.0, pero conviene confirmar con Ale antes de subirlo; si no, explicar en el

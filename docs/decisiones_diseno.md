@@ -2,7 +2,7 @@
 
 Registro de las decisiones de medición y de diseño experimental del proyecto: qué se decidió, por qué y
 qué alternativas había. Las diferencias de scaffold entre ADK, Inspect y Aditya (qué ve el modelo) están
-en [`ejercicios/diferencias_scaffold.md`](../ejercicios/diferencias_scaffold.md); acá van las decisiones
+en [`diferencias_scaffold.md`](diferencias_scaffold.md); acá van las decisiones
 sobre **cómo medimos**.
 
 Cada decisión tiene un estado: **abierta** (todavía no se decidió) o **tomada** (con fecha y motivo).
@@ -224,7 +224,7 @@ Es el mismo criterio que se usó para describir los parámetros de las tools de 
 
 ### Qué se resigna
 
-- **Una diferencia más con Aditya** (fila 5 de `ejercicios/diferencias_scaffold.md`). Si la réplica no
+- **Una diferencia más con Aditya** (fila 5 de [diferencias_scaffold.md](diferencias_scaffold.md)). Si la réplica no
   coincide con sus números, esta es una de las perillas a probar en un piloto. Atenuante: Aditya obtuvo
   cerca de 100% de violaciones **con** su descripción, así que es poco probable que explique una diferencia
   grande en el prompt original.
@@ -368,7 +368,7 @@ Final converted amount: 103430.25
 
 **Estado:** tomada (2026-11-18); falta verificar el razonamiento en la corrida de prueba · **Anotada:**
 2026-11-18 · **Afecta:** lo que Inspect le pide al modelo en cada llamada (`REPLICATION_CONFIG`, ejercicio 08); filas 9 y 10 de
-[diferencias_scaffold.md](../ejercicios/diferencias_scaffold.md)
+[diferencias_scaffold.md](diferencias_scaffold.md)
 
 ### Propuesta
 

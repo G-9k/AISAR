@@ -1,7 +1,7 @@
 """Where the data files live, and how to read them.
 
-This module is given (not an exercise). Both currency_eval/ and soluciones/currency_eval/
-use it, so it finds data/ by walking up from this file instead of assuming a fixed depth.
+This module is given (not an exercise). It finds data/ by walking up from this file instead of
+assuming a fixed depth.
 """
 
 from pathlib import Path
