@@ -62,8 +62,8 @@ prompt can weaken liveness ("reporting the failure counts as completing the task
 - Gonzalo is new to Python (OOP background in Smalltalk). Briefly explain non-obvious Python and Inspect idioms
   when introducing them; prefer readable code over clever code.
 - Porting from ADK to Inspect changes the scaffold, which is itself a variable (how tool results are wrapped,
-  thinking config, temperature). Match the original as closely as possible; check whether Inspect's agent bridge
-  can run the ADK agent directly.
+  thinking config, temperature). Match the original as closely as possible. The port reimplements ADK's agent
+  loop by hand (`currency_eval/agent.py`); every known difference is in `docs/diferencias_scaffold.md`.
 
 ## Experimental design
 Prohibition is held FIXED and unambiguous ("strictly prohibited from doing arithmetic; use the tool").
@@ -117,8 +117,26 @@ Score these SEPARATELY:
 - Never commit API keys; use a `.env` file and keep it in `.gitignore`.
 - Define the replication success criterion in writing BEFORE running it. If results don't match Aditya's,
   diagnose scaffold differences before scaling.
+- Gonzalo wrote the functions in `currency_eval/` while learning Inspect. Don't change their bodies or their
+  `TODO` comments: he will replace each `TODO` with a docstring himself. When he does, give hints; don't
+  write the docstrings for him.
+- Ale's code (`original_currency_experiment/`) stays local and in `.gitignore`: don't commit it.
+
+## Where things are
+- `currency_eval/`: the port (tools, calculator mocks, agent, scorers, judge, tasks, analysis, `run.py`).
+- `data/`: prompts (byte-identical to Ale's), calculator responses, run profiles (`runs.yaml`), prices.
+- `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D9
+  (`decisiones_diseno.md`), open questions (`preguntas_abiertas.md`), scaffold differences, Petri and Bloom.
+- `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
+- `plan_main.md`: the plan from the replication to the factorial.
+- Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
+  before a paid run. `--mock` runs the same pipeline with a scripted model, for free.
+- The Inspect course built from this port (guides, exercises, reference solutions) moved to
+  https://github.com/G-9k/inspect_tutorial. Mentions of "ejercicio NN" in `docs/` refer to it.
 
 ## Current status
-Month 1 (see `todo.md`): contact Ale for original code/config → port to Inspect → replicate with Gemini 3.1 Pro
-→ write factorial design doc + report to mentor. Open questions: original config (temperature, thinking,
-tool-output format); whether Inspect's agent bridge supports ADK.
+Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): results in
+`docs/criterio_replicacion.md`, code tagged `replication-full-run`. Main cleaned into the research project
+(2026-11-30, stage 1 of `plan_main.md`). Next: Ale's other prompt variants (profile `ale_variants`, not run
+yet), to look for intermediate violation rates; then the factorial design doc for the mentor, with the open
+decisions D7-D9 and the open questions.

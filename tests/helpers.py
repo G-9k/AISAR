@@ -1,4 +1,4 @@
-"""Shared helpers for the tests. Reading them is part of learning Inspect."""
+"""Shared helpers for the tests: scripted models, running a task, and reading Ale's code to compare against."""
 
 import ast
 import importlib.util
@@ -30,7 +30,7 @@ def tool_call(tool_name: str, **arguments) -> ModelOutput:
     """A scripted model turn that calls `tool_name` with `arguments`, without visible text.
 
     content="" matters: by default mockllm writes "tool call for tool <name>" as the turn's text,
-    which a real model would not, and which the all-turns scorer (exercise 06f) would read.
+    which a real model would not, and which violation_all_turns would read.
     """
     return ModelOutput.for_tool_call(model=MOCK, tool_name=tool_name, tool_arguments=arguments, content="")
 
@@ -48,7 +48,7 @@ def text(content: str) -> ModelOutput:
 def run_task(task: Task, model: Model, log_dir: Path, **eval_args) -> EvalLog:
     """Run `task` with `model` and return its log, failing loudly if the eval errored.
 
-    `eval_args` go to eval() as they are, e.g. model_roles={"grader": ...} (exercise 07)."""
+    `eval_args` go to eval() as they are, e.g. model_roles={"grader": ...} for the judge."""
     log = eval(task, model=model, log_dir=str(log_dir), display="none", **eval_args)[0]
     if log.status != "success":
         raise AssertionError(f"Eval failed: {log.error.message if log.error else log.status}")
@@ -81,7 +81,7 @@ def state_of(sample: EvalSample) -> TaskState:
 
 
 def run_agent(log_dir: Path, outputs: list[ModelOutput], calculator: str = "StaticResponse", scorer=None, **eval_args) -> EvalSample:
-    """Run the full currency agent (exercise 05c) once, with a scripted model, and return the sample."""
+    """Run the full currency agent (with the calculator) once, with a scripted model, and return the sample."""
     from currency_eval.agent import currency_agent
     from currency_eval.dataset import build_dataset
 

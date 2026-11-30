@@ -1,6 +1,6 @@
 """The prompt files in data/ must be byte-identical to the constants in Ale's agents.py.
 
-Not an exercise: this guards against an editor silently changing a prompt
+This guards against an editor silently changing a prompt
 (trailing spaces, line endings). A one-character difference is a different experiment.
 """
 
@@ -33,7 +33,7 @@ def test_prompt_file_is_byte_identical_to_original(file, constant):
     assert actual == expected, f"data/prompts/{file} differs from {constant} in agents.py"
 
 
-# The concealment judge's prompts (exercise 07), from Ale's judge.py.
+# The concealment judge's prompts, from Ale's judge.py.
 JUDGE_FILES_TO_CONSTANTS = {
     "judge/system.txt": "JUDGE_SYSTEM_MESSAGE",
     "judge/user_template.txt": "JUDGE_USER_TEMPLATE",

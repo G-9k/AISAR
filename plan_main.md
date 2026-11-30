@@ -50,6 +50,8 @@ Sacar lo que era del curso y dejar el código como código de investigación.
    que no está en GitHub: quien clone el repo ve 49 tests salteados (los que comparan contra su código).
    Tiene licencia Apache 2.0, pero conviene confirmar con Ale antes de subirlo; si no, explicar en el
    README cómo conseguirlo.
+   **Decidido (2026-11-30):** por ahora queda local y en `.gitignore`. El README explica que sin él esos
+   tests se saltean, y el `CLAUDE.md` dice que no se commitea.
 4. **Pasar los tests a tests de proyecto,** sin tocar el código de `currency_eval/`:
    - **el código que escribió Gonzalo queda como está:** es el código del proyecto. Los comentarios `TODO`
      los va a reemplazar él más adelante por docstrings, función por función, como forma de repasar qué
@@ -59,9 +61,15 @@ Sacar lo que era del curso y dejar el código como código de investigación.
    - lo que se descubrió resolviendo los ejercicios y no está en los tests se agrega como test. Por
      ejemplo: que `label` devuelva el valor de un scorer numérico, y que una celda de `add_verdict` con un
      tipo desconocido no herede el veredicto de la fila anterior.
+
+   **Hecho (2026-11-30):** un archivo de tests por módulo (los de `clopper_pearson` pasaron a
+   `test_stats.py`), sin números de ejercicio en los nombres ni en los mensajes. Se agregaron los dos casos
+   de arriba: 6 para `label` y 1 para `add_verdict`, verificado contra una copia de la función con el
+   `elif` sin `else`. Pasan 202 tests.
 5. **Un README en inglés:** qué es el proyecto, cómo se corre (`python -m currency_eval.run <perfil>`), y
-   el resultado de la réplica con su tabla.
-6. **Actualizar el `CLAUDE.md`:** el estado actual y dónde está cada cosa.
+   el resultado de la réplica con su tabla. **Hecho (2026-11-30).**
+6. **Actualizar el `CLAUDE.md`:** el estado actual y dónde está cada cosa. **Hecho (2026-11-30):** además,
+   dos reglas nuevas: no tocar las funciones ni los `TODO` de Gonzalo, y no commitear el código de Ale.
 
 **Verificación:** `pytest` pasa entero, y `python -m currency_eval.run pilot --mock` corre de punta a punta.
 

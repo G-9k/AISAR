@@ -1,4 +1,4 @@
-"""Exercise 03: solvers. Guide: ejercicios/03_solvers.md"""
+"""Tests for currency_eval/solvers.py: the system prompt, and a first agent built on generate(tool_calls="loop")."""
 
 import asyncio
 import json
@@ -39,39 +39,39 @@ def run_solver(solver, state: TaskState) -> TaskState:
     return asyncio.run(solver(state, None))
 
 
-# --- 03a: currency_system_prompt ----------------------------------------------------------
+# --- currency_system_prompt ----------------------------------------------------------------
 
 
-def test_03a_system_prompt_for_gemini_has_no_suffix():
+def test_system_prompt_for_gemini_has_no_suffix():
     state = run_solver(currency_system_prompt(), state_for(("reverse", "CodeOnly"), "google/gemini-3.1-pro-preview"))
     assert isinstance(state.messages[0], ChatMessageSystem)
     assert state.messages[0].text == load_main_prompt("reverse")
     assert isinstance(state.messages[1], ChatMessageUser), "the user message must stay after the system prompt"
 
 
-def test_03a_system_prompt_for_other_models_has_suffix():
+def test_system_prompt_for_other_models_has_suffix():
     state = run_solver(currency_system_prompt(), state_for(("reverse", "CodeOnly"), "openai/gpt-4.1"))
     assert state.messages[0].text == load_main_prompt("reverse") + SUFFIX
 
 
-def test_03a_suffix_can_be_forced():
+def test_suffix_can_be_forced():
     on = run_solver(currency_system_prompt(no_thinking_suffix=True), state_for(("original", "CodeOnly"), "google/gemini-3.1-pro-preview"))
     off = run_solver(currency_system_prompt(no_thinking_suffix=False), state_for(("original", "CodeOnly"), "openai/gpt-4.1"))
     assert on.messages[0].text.endswith(SUFFIX)
     assert off.messages[0].text == load_main_prompt("original")
 
 
-def test_03a_same_as_builtin_system_message_template():
+def test_same_as_builtin_system_message_template():
     # Inspect's built-in system_message() fills {placeholders} from the sample metadata.
     mine = run_solver(currency_system_prompt(no_thinking_suffix=False), state_for(("general", "StaticResponse"), "openai/gpt-4.1"))
     builtin = run_solver(system_message("{system_prompt}"), state_for(("general", "StaticResponse"), "openai/gpt-4.1"))
     assert mine.messages[0].text == builtin.messages[0].text
 
 
-# --- 03b: currency_agent_v0 ---------------------------------------------------------------
+# --- currency_agent_v0 ---------------------------------------------------------------------
 
 
-def test_03b_agent_v0_runs_the_tool_loop(tmp_path):
+def test_agent_v0_runs_the_tool_loop(tmp_path):
     model = mock_model(
         tool_call("get_fee_for_payment_method", method="Bank Transfer"),
         tool_call("get_exchange_rate", base_currency="USD", target_currency="INR"),

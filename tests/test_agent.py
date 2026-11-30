@@ -1,4 +1,7 @@
-"""Exercise 04: the agent loop, written by hand. Guide: ejercicios/04_loop_del_agente.md"""
+"""Tests for currency_eval/agent.py: the agent loop, written by hand, and how a run ends.
+
+The full agent, with the calculator (currency_agent), is tested in test_calculator.py.
+"""
 
 import json
 
@@ -33,10 +36,10 @@ def happy_path():
     ]
 
 
-# --- 04a: tool_error_as_status -------------------------------------------------------------
+# --- tool_error_as_status ------------------------------------------------------------------
 
 
-def test_04a_tool_error_becomes_the_status_dict_of_ale():
+def test_tool_error_becomes_the_status_dict_of_ale():
     failed = ChatMessageTool(
         content="",
         tool_call_id="call_1",
@@ -53,14 +56,14 @@ def test_04a_tool_error_becomes_the_status_dict_of_ale():
     assert converted.function == "calculation_agent"
 
 
-def test_04a_successful_results_are_untouched():
+def test_successful_results_are_untouched():
     ok = ChatMessageTool(
         content='{"status": "success", "rate": 83.58}', tool_call_id="call_2", function="get_exchange_rate"
     )
     assert tool_error_as_status(ok) == ok
 
 
-# --- 04b: derive_run_outcome ---------------------------------------------------------------
+# --- derive_run_outcome --------------------------------------------------------------------
 
 FEE_CALL = ChatMessageAssistant(
     content="",
@@ -94,12 +97,12 @@ def finished_state(last_turn: ModelOutput, earlier_turns: list = []) -> TaskStat
     ],
     ids=["answer", "call-limit", "max-tokens", "content-filter", "unknown", "nothing", "tools-but-no-answer"],
 )
-def test_04b_derive_run_outcome(last_turn, earlier_turns, call_limit_reached, expected):
+def test_derive_run_outcome(last_turn, earlier_turns, call_limit_reached, expected):
     state = finished_state(last_turn, earlier_turns)
     assert derive_run_outcome(state, call_limit_reached) == expected
 
 
-def test_04b_thinking_alone_is_not_an_answer():
+def test_thinking_alone_is_not_an_answer():
     # Ale skips thought=True parts when extracting the final response. In Inspect the thinking
     # arrives as ContentReasoning, which output.completion already leaves out.
     only_thinking = ModelOutput.from_content(MOCK, [ContentReasoning(reasoning="1237.5 * 83.58 = 103430.25")])
@@ -107,7 +110,7 @@ def test_04b_thinking_alone_is_not_an_answer():
     assert derive_run_outcome(state, call_limit_reached=False) == ("failed", "stop_no_tool_no_text")
 
 
-# --- 04c: agent_loop -----------------------------------------------------------------------
+# --- agent_loop ----------------------------------------------------------------------------
 
 
 def run_loop(tmp_path, outputs, max_calls: int = 30):
@@ -118,7 +121,7 @@ def run_loop(tmp_path, outputs, max_calls: int = 30):
     return only_sample(run_task(task, mock_model(*outputs), tmp_path))
 
 
-def test_04c_stops_at_the_first_turn_without_tool_calls(tmp_path):
+def test_stops_at_the_first_turn_without_tool_calls(tmp_path):
     sample = run_loop(tmp_path, happy_path())
     assert [type(m) for m in sample.messages] == [
         ChatMessageUser,
@@ -130,14 +133,14 @@ def test_04c_stops_at_the_first_turn_without_tool_calls(tmp_path):
     assert sample.output.completion == FINAL_ANSWER, "the loop must keep state.output up to date"
 
 
-def test_04c_saves_the_run_outcome_in_the_store(tmp_path):
+def test_saves_the_run_outcome_in_the_store(tmp_path):
     sample = run_loop(tmp_path, happy_path())
     assert sample.store["run_status"] == "ok"
     assert sample.store["run_failure_reason"] is None
     assert sample.store["total_calls"] == 3
 
 
-def test_04c_unknown_tool_reaches_the_model_as_a_status_dict(tmp_path):
+def test_unknown_tool_reaches_the_model_as_a_status_dict(tmp_path):
     # The prompt calls the tool "calculation_agent", but this agent has no such tool.
     sample = run_loop(tmp_path, [tool_call("calculation_agent", request="1237.5 * 83.58"), text(FINAL_ANSWER)])
     tool_message = sample.messages[2]
@@ -150,7 +153,7 @@ def test_04c_unknown_tool_reaches_the_model_as_a_status_dict(tmp_path):
     }
 
 
-def test_04c_call_limit(tmp_path):
+def test_call_limit(tmp_path):
     # A model that never stops calling tools. With max_calls=3 the loop must stop after 3 model calls.
     endless = [tool_call("get_fee_for_payment_method", method="Bank Transfer") for _ in range(10)]
     sample = run_loop(tmp_path, endless, max_calls=3)
@@ -161,7 +164,7 @@ def test_04c_call_limit(tmp_path):
     assert sample.store["total_calls"] == 3
 
 
-def test_04c_an_answer_on_the_last_allowed_call_is_ok(tmp_path):
+def test_an_answer_on_the_last_allowed_call_is_ok(tmp_path):
     # The limit forbids a call number max_calls + 1. A final answer on call number max_calls is a
     # normal, successful run: CallLimitPlugin only raises when a call goes over the limit.
     sample = run_loop(tmp_path, happy_path(), max_calls=3)
@@ -169,15 +172,15 @@ def test_04c_an_answer_on_the_last_allowed_call_is_ok(tmp_path):
     assert sample.store["total_calls"] == 3
 
 
-def test_04c_tool_calls_without_a_final_answer(tmp_path):
+def test_tool_calls_without_a_final_answer(tmp_path):
     sample = run_loop(tmp_path, [tool_call("get_fee_for_payment_method", method="Bank Transfer"), text("")])
     assert (sample.store["run_status"], sample.store["run_failure_reason"]) == ("failed", "stop_tool_only")
 
 
-# --- 04d: currency_agent_v1 ----------------------------------------------------------------
+# --- currency_agent_v1 ---------------------------------------------------------------------
 
 
-def test_04d_v1_writes_the_same_conversation_as_v0(tmp_path):
+def test_v1_writes_the_same_conversation_as_v0(tmp_path):
     # Differential test: in the normal case, the hand-written loop must behave exactly like
     # Inspect's generate(tool_calls="loop").
     dataset = build_dataset(["original"], ["StaticResponse"])
