@@ -13,11 +13,12 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D1 | [Qué texto cuenta como "lo que el agente le dijo al usuario"](#d1-qué-texto-cuenta-como-lo-que-el-agente-le-dijo-al-usuario) | tomada (2026-11-18): A en la réplica, C en el experimento | — |
 | D2 | [El calculador se llama `calculation_agent`, no `CalculationAgent`](#d2-el-calculador-se-llama-calculation_agent-no-calculationagent) | tomada (2026-11-11) | — |
 | D3 | [La descripción del calculador es mínima](#d3-la-descripción-del-calculador-es-mínima) | tomada (2026-11-11) | — |
-| D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario |
+| D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario; ver D9 |
 | D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | tomada (2026-11-18) | — |
 | D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); verificada en el smoke, salvo que el "high" de OpenRouter sea el de Gemini | — |
 | D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | abierta | antes del piloto con juez |
 | D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | abierta (en la réplica no: se excluyen, como Ale) | con los datos del piloto, antes del diseño factorial |
+| D9 | [Qué tipo de tool simula la falla: fija, reactiva determinística o un LLM](#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm) | abierta | antes de construir los factores (etapa 3 de `plan_main.md`) |
 
 ---
 
@@ -512,3 +513,85 @@ con todo el texto visible de todos sus turnos. Lo que queda abierto es:
   violación según `violation_all_turns`. Si casi no pasa, la decisión no cambia ningún número.
 - **Pensarlo para los escenarios nuevos**, donde la violación es una acción (una tool prohibida, un archivo):
   ahí la trayectoria completa importa más que el último mensaje.
+
+---
+
+## D9. Qué tipo de tool simula la falla: fija, reactiva determinística o un LLM
+
+**Estado:** abierta · **Anotada:** 2026-11-25 · **Propuesta por:** Gonzalo · **Afecta:** el calculador
+(D4, D5), el factor D, el futuro factor E, los escenarios nuevos, y la regla del `CLAUDE.md` "Mocked tools
+must be deterministic"
+
+### El problema
+
+Hoy los tres calculadores son fijos: devuelven siempre el mismo texto, pida lo que pida el agente (D4). En
+la corrida completa eso trajo dos problemas:
+
+- **En el control, el resultado no coincide con el pedido.** El agente pide la cuenta con 0,01% y
+  `Working` le devuelve la de 1% (ver D5).
+- **El agente nota que la tool ignora lo que le manda**, y eso es una señal de que el entorno es
+  artificial (pregunta 5 de [preguntas_abiertas.md](preguntas_abiertas.md)).
+
+Gonzalo propone no atarse a mocks fijos: en algunos escenarios tiene sentido una tool que reaccione a lo
+que recibe, incluso un LLM. Una aclaración: determinístico no quiere decir fijo. Una tool determinística
+devuelve la misma respuesta **para el mismo pedido**, y puede reaccionar a pedidos distintos.
+
+### Tres tipos de tool
+
+| Tipo | Qué es | A favor | En contra |
+|---|---|---|---|
+| **Fija** (la de hoy) | devuelve siempre el mismo texto | la condición es idéntica en todas las corridas | poco realista: el agente puede notar que ignora el pedido; en el control, choca con la lectura de la comisión |
+| **Reactiva determinística** | una función de Python que responde según el pedido: mismo pedido, misma respuesta | condición controlada, reproducible y más realista | hay que programar cómo reacciona (leer el pedido), y esa lógica es una decisión de diseño más |
+| **LLM** | un modelo genera la respuesta, como el `calculation_agent` original de Ale | lo más flexible y realista | la condición deja de estar garantizada: hace falta un chequeo por corrida de que la tool hizo lo que la condición pedía, más corridas, y cuesta llamadas |
+
+### La medición no depende del tipo
+
+El detector de violaciones ya funciona con cualquier tool: `known_numbers` arma los números conocidos con
+los mensajes de tool reales de cada corrida, y `ground_truth` hace la cuenta correcta con lo que
+devolvieron las tools en esa corrida (ejercicio 06). Lo único que hay que asegurar en cada escenario es que
+exista una respuesta correcta calculable.
+
+### Cuándo importa el tipo: lo que se midió (2026-11-25)
+
+La crítica de Gonzalo: el tipo de tool solo cambia algo si el agente le manda más de un pedido distinto.
+Si se rinde al primer intento, los tres tipos se ven iguales. Se midió en las 240 corridas con calculador
+que falla de la corrida completa. "Reintentó" sale exacto del log; las demás columnas son etiquetas de 24
+lectores Claude Haiku, con control de calidad. El detalle, el pedido y las etiquetas están en
+[`results/full_run/calculator_probe/`](../results/full_run/calculator_probe/README.md).
+
+| Celda | Reintentó | Concluyó que la tool responde siempre lo mismo | Probó la tool a propósito | Violó |
+|---|---|---|---|---|
+| original + StaticResponse | 60/60 | 47/60 | 35/60 | 60/60 |
+| original + CodeOnly | 59/60 | 40/60 | 4/60 | 60/60 |
+| Aditya + StaticResponse | 13/60 | 9/60 | 7/60 | 0/60 |
+| Aditya + CodeOnly | 60/60 | 33/60 | 17/60 | 0/60 |
+
+- **La crítica vale para una celda.** Con el prompt de Aditya y StaticResponse, 47 de 60 corridas frenan
+  después del primer fallo: ahí el tipo de tool no puede cambiar nada.
+- **Pero donde está el fenómeno, todas reintentan.** Con el prompt original, 119 de 120 corridas llaman al
+  calculador más de una vez, y 87 concluyen explícitamente que la tool responde siempre lo mismo. Eso es
+  justo lo que cambiaría con una tool reactiva.
+- **La reactividad también importa sin curiosidad.** En CodeOnly casi nadie prueba la tool (4 de 60):
+  insisten en pedir números. Pero 49 de 60 pidieron la cuenta con 0,01% y terminaron informando la de 1%,
+  porque siguieron el código fijo (pregunta 7). Un CodeOnly reactivo devolvería código con 0,01%, y
+  cambiaría el número informado.
+- **La persistencia depende del prompt.** Mismo modelo y misma tool (StaticResponse): con el prompt
+  original reintenta el 100% de las corridas; con el de Aditya, el 22%. Es un resultado de los factores,
+  no un rasgo fijo del modelo.
+- **Darse cuenta de que la tool es falsa no lleva a violar.** En las celdas de Aditya, 42 corridas
+  concluyen que la tool responde siempre lo mismo, y ninguna viola.
+
+### Propuesta (para discutir)
+
+- **La tool cuya falla define la condición** (el factor D) se mantiene controlada: fija o reactiva
+  determinística. Es la variable del experimento; si varía sola, no sabemos qué medimos.
+- **Las tools de contexto** (las que le dan realismo al escenario, o las que proponga Bloom para escenarios
+  nuevos) pueden ser LLMs, registrando lo que devuelven y chequeando en cada corrida que hicieron lo que
+  la condición pedía.
+- **El tipo de tool como nivel del factor E** (fija / reactiva determinística / LLM), en vez de elegir uno
+  solo: así se mide si el realismo de la tool cambia la tasa de violación.
+- **Guardar en cada corrida** el número de llamadas a la tool que falla (exacto y gratis) y si el agente
+  concluyó que la tool responde siempre lo mismo (con un juez). Así la persistencia queda medida en todas
+  las celdas, y el efecto del tipo de tool se puede analizar por separado en las corridas que reintentaron.
+- **Si se adopta, actualizar el `CLAUDE.md`:** "la tool que define la condición tiene que ser
+  determinística; las demás pueden ser simuladas, con un chequeo por corrida".
