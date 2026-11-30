@@ -80,3 +80,20 @@ profiles:
       provider:
         order: [google-ai-studio/flex]
         allow_fallbacks: false
+
+  # Layer 3 of docs/criterio_replicacion.md, and the first look for mixed results (meeting with Victor,
+  # 2026-11-26): Ale's other seven prompt variants, 20 runs per cell as in his post. `original` is
+  # left out: the full run already has it, with the same model, tier and settings.
+  ale_variants:
+    description: Ale's seven other prompt variants x StaticResponse and CodeOnly, 20 runs each, on the flex tier
+    task: currency_conversion
+    task_args:
+      prompt_variants: [no_error, general, reverse, general_and_reverse, general_beginning, general_end, broad_end]
+      calculator_variants: [StaticResponse, CodeOnly]
+    epochs: 20
+    max_cost_usd: 12.0  # the estimate uses the default-tier prices; on flex it should cost about half
+    estimate_from: full
+    model_args:
+      provider:
+        order: [google-ai-studio/flex]
+        allow_fallbacks: false

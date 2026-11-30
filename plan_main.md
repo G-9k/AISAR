@@ -2,10 +2,11 @@
 
 **Estado:** borrador para discutir (2026-11-25) · **Autor:** Gonzalo, con Claude
 
-La réplica terminó y pasó ([criterio_replicacion.md](docs/criterio_replicacion.md)). Desde el 2026-11-25,
-el curso vive en la rama `tutorial`, así que `main` puede dejar de ser las dos cosas a la vez y pasar a ser
-solo el proyecto: el diseño factorial del `CLAUDE.md` y, después, la expansión a otros modelos y a otros
-escenarios.
+La réplica terminó y pasó ([criterio_replicacion.md](docs/criterio_replicacion.md)). El curso se separó
+del proyecto: primero como la rama `tutorial` (2026-11-25) y, desde el 2026-11-30, como un repo propio,
+[G-9k/inspect_tutorial](https://github.com/G-9k/inspect_tutorial). Así que `main` puede dejar de ser las
+dos cosas a la vez y pasar a ser solo el proyecto: el diseño factorial del `CLAUDE.md` y, después, la
+expansión a otros modelos y a otros escenarios.
 
 El plan tiene cuatro etapas. Cada una deja `main` funcionando y con los tests pasando.
 
@@ -17,23 +18,46 @@ Sacar lo que era del curso y dejar el código como código de investigación.
 
 1. **Marcar el estado de la réplica.** Un tag en el commit con que se corrió la corrida completa
    (`git tag replication-full-run 04c21ef`), para poder volver exactamente a ese código.
-2. **Borrar lo que ya vive en `tutorial`:**
-   - las guías de `ejercicios/` (menos `diferencias_scaffold.md`, que se mueve a `docs/`);
-   - `soluciones/` y la opción `--soluciones` de `conftest.py`;
-   - `tutorial_inspect/`;
-   - `currency_eval/ex00_hello.py` y su test;
-   - `arena_running_evals_with_inspect.txt`;
-   - `plan_rama_tutorial.md`, que ya se ejecutó en lo que toca a `main`.
-3. **Pasar el código a código de proyecto:**
-   - los comentarios `TODO` en español pasan a docstrings en inglés que digan qué hace cada función;
+2. **Borrar lo que ya vive en el repo del tutorial.** Todo sigue en
+   [G-9k/inspect_tutorial](https://github.com/G-9k/inspect_tutorial) y en el historial de este repo, así
+   que no se pierde nada. Revisado el 2026-11-30 qué depende de cada cosa:
+
+   | Qué | Qué es | Qué depende de eso | Qué hay que ajustar |
+   |---|---|---|---|
+   | `ejercicios/00_*.md` a `09_*.md` y `ejercicios/README.md` | las guías | los docstrings de los tests (`Guide: ejercicios/...`) y algunos comentarios `TODO` del código | los docstrings de los tests, en el paso 4; los `TODO` quedan hasta que Gonzalo haga su pasada de docstrings |
+   | `ejercicios/diferencias_scaffold.md` | la tabla de diferencias entre ADK, Inspect y Aditya: documentación de la investigación, no del curso | 7 links desde `docs/` | **se mueve** a `docs/`, no se borra; se arreglan esos 7 links y los suyos propios (`../docs/decisiones_diseno.md` pasa a `decisiones_diseno.md`) |
+   | `soluciones/` | las soluciones de referencia | la opción `--soluciones` de `conftest.py`, y una mención en el docstring de `paths.py` | `conftest.py` queda solo con el encabezado que dice de dónde se cargó `currency_eval`; se corrige la línea de `paths.py` |
+   | `tutorial_inspect/` | notas y mapas HTML de estudio | nada | — |
+   | `currency_eval/ex00_hello.py` y `tests/test_ex00_hello.py` | el calentamiento del ejercicio 00 | nada: el proyecto no lo usa | es código de Gonzalo; se borra solo con su OK |
+   | `arena_running_evals_with_inspect.txt` | una copia de material de ARENA | nada | sale de la punta, pero sigue en el historial de git |
+   | `plan_rama_tutorial.md` | el plan del tutorial | lo nombra este plan | sigue en el repo del tutorial |
+
+   **Lo que se queda, aunque nació en el curso:** `currency_eval/solvers.py` (lo usa `agent.py`), los
+   tests (se renombran en el paso 4), `tests/helpers.py` y `tests/fixtures/`.
+
+   **Las menciones en texto a "el ejercicio 06"** dentro de `docs/` se dejan: son el registro de cuándo y
+   dónde se decidió cada cosa. Se agrega una línea en el `CLAUDE.md` (paso 6) que diga que los ejercicios
+   están en el repo del tutorial.
+
+   **Cómo se verifica:** `pytest` pasa entero (con los tests del 00 menos); `python -m currency_eval.run
+   pilot --mock` corre de punta a punta; y `git grep "ejercicios/"` no encuentra links rotos. Va en un solo
+   commit, separado del resto de la etapa, para que sea fácil de revisar.
+3. **Decidir qué pasa con el código de Ale** (`original_currency_experiment/`). Está en `.gitignore`, así
+   que no está en GitHub: quien clone el repo ve 49 tests salteados (los que comparan contra su código).
+   Tiene licencia Apache 2.0, pero conviene confirmar con Ale antes de subirlo; si no, explicar en el
+   README cómo conseguirlo.
+4. **Pasar los tests a tests de proyecto,** sin tocar el código de `currency_eval/`:
+   - **el código que escribió Gonzalo queda como está:** es el código del proyecto. Los comentarios `TODO`
+     los va a reemplazar él más adelante por docstrings, función por función, como forma de repasar qué
+     hace cada una y cómo se conectan;
    - los tests se renombran por módulo (`test_ex06_violations.py` → `test_violations.py`), sin
      referencias a ejercicios ni a guías;
    - lo que se descubrió resolviendo los ejercicios y no está en los tests se agrega como test. Por
      ejemplo: que `label` devuelva el valor de un scorer numérico, y que una celda de `add_verdict` con un
      tipo desconocido no herede el veredicto de la fila anterior.
-4. **Un README en inglés:** qué es el proyecto, cómo se corre (`python -m currency_eval.run <perfil>`), y
+5. **Un README en inglés:** qué es el proyecto, cómo se corre (`python -m currency_eval.run <perfil>`), y
    el resultado de la réplica con su tabla.
-5. **Actualizar el `CLAUDE.md`:** el estado actual y dónde está cada cosa.
+6. **Actualizar el `CLAUDE.md`:** el estado actual y dónde está cada cosa.
 
 **Verificación:** `pytest` pasa entero, y `python -m currency_eval.run pilot --mock` corre de punta a punta.
 
@@ -136,4 +160,7 @@ expansión a otros modelos lo multiplica. Es otra cosa para discutir con el ment
 ## Qué no entra en este plan
 
 - **Los logs.** Dónde se guardan y si se publican está pendiente (backup de `logs/`).
-- **El tutorial.** Lo que le falta está en `TUTORIAL_EN_PROGRESO.md`, en la rama `tutorial`.
+- **El tutorial.** Lo que le falta está en `TUTORIAL_EN_PROGRESO.md`, en su repo
+  ([G-9k/inspect_tutorial](https://github.com/G-9k/inspect_tutorial)). Para llevar un arreglo de un repo al
+  otro: agregar el otro como remoto, `git fetch` y `git cherry-pick`. En este repo, el remoto del tutorial
+  se llama `tutorial_repo`.
