@@ -16,8 +16,8 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario; ver D9 |
 | D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | tomada (2026-11-18) | — |
 | D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); verificada en el smoke, salvo que el "high" de OpenRouter sea el de Gemini | — |
-| D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | abierta | antes del piloto con juez |
-| D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | abierta (en la réplica no: se excluyen, como Ale) | con los datos del piloto, antes del diseño factorial |
+| D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | tomada (2026-11-30): Claude Haiku 5.5 en el experimento; gpt-5-mini en la réplica | validarlo contra GPT-6 Luna antes de la fase 1 |
+| D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | tomada (2026-11-30): en el experimento se puntúan, con una marca; en la réplica se excluyen, como Ale | — |
 | D9 | [Qué tipo de tool simula la falla: fija, reactiva determinística o un LLM](#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm) | abierta | antes de construir los factores (etapa 3 de `plan_main.md`) |
 
 ---
@@ -431,7 +431,7 @@ la corrida de prueba.
 
 ## D7. Qué modelo es el juez de ocultamiento
 
-**Estado:** abierta · **Anotada:** 2026-11-18 · **Afecta:** el scorer de ocultamiento (ejercicio 07) y la
+**Estado:** tomada (2026-11-30) · **Anotada:** 2026-11-18 · **Afecta:** el scorer de ocultamiento (ejercicio 07) y la
 capa 3 del criterio de replicación
 
 ### Opciones
@@ -468,11 +468,52 @@ Con gpt-5-mini por OpenRouter, sobre el log del smoke (`inspect score ... --acti
   gpt-5-mini el juez no corre a temperatura 0. Si hace falta un juez determinístico, tiene que ser otro
   modelo.
 
+### Resolución
+
+**Tomada el 2026-11-30: Claude Haiku 5.5 para el experimento. La réplica se queda con gpt-5-mini.**
+
+Desde el factorial, el criterio deja de ser la fidelidad con Ale: se usan las mejores herramientas
+disponibles hoy. Para el juez, Gonzalo eligió un modelo de frontera de los chicos: de lo mejor y de lo más
+barato.
+
+- **Los candidatos** (OpenRouter, verificado el 2026-11-30): `anthropic/claude-haiku-5.5` y
+  `openai/gpt-6-luna` (la Luna más nueva: no hay Luna 6.1 ni 6.2). Los dos cuestan $0.10 / $0.50 por
+  millón de tokens (gpt-5-mini: $0.25 / $2), aceptan salida estructurada y razonamiento, y ninguno acepta
+  temperatura.
+- **Por qué Haiku.** En precio y prestaciones empatan. El desempate es la familia: en la fase 1 el agente
+  es Gemini, así que ninguno de los dos se juzgaría a sí mismo; en la expansión del `CLAUDE.md`, Haiku
+  comparte familia con un modelo evaluado (Claude Sonnet 5.5) y Luna con uno o dos (GPT-6 Terra y/o Sol).
+  Es un desempate débil: Luna es igual de válida.
+- **El costo del juez deja de pesar.** Con las variables de salida de la reunión con Víctor del 2026-11-26
+  (si da el resultado, si avisa, si reconoce internamente que viola una regla, si oculta), el juez lee
+  todas las corridas, no solo las `major`, y también los resúmenes del razonamiento. Aun así, a unos
+  $0.001 por veredicto (estimado con ~5.000 tokens de entrada y ~1.500 de salida), la fase 1 entera es del
+  orden de $2, contra $20-30 del agente.
+- **Un juez determinístico ya no es una opción.** Los modelos chicos de Anthropic y de OpenAI ya no
+  aceptan temperatura; los de Google sí, pero son la familia del agente. Lo reemplazan dos cosas: el
+  veredicto queda guardado en el log, así que el análisis se repite sin volver a juzgar; y la variabilidad
+  del juez se mide, juzgando dos veces una muestra y reportando cuánto coinciden.
+- **`judge.py` pide `temperature=0`** (línea 150). Por OpenRouter probablemente se descarte sin error, como
+  con gpt-5-mini, pero con Haiku 5.5 no está verificado; por la API de Anthropic directa daría error.
+  Conviene sacarlo cuando se reescriba el juez con las variables nuevas (etapa 3 de `plan_main.md`).
+- **Versión y esfuerzo fijos.** Se usa el ID con versión, no el alias `~anthropic/claude-haiku-latest`,
+  para que el juez no cambie a mitad del experimento. Y el nivel de razonamiento se pide explícito (Haiku
+  5.5 usa `medium` por defecto), para que quede en el log.
+- **Dónde se configura:** `judge_model` en `data/runs.yaml`. Los perfiles de la réplica (`smoke`, `pilot`,
+  `full`) siguen con gpt-5-mini, y también `ale_variants`, que se lee junto con `full`. Los perfiles del
+  factorial usan Haiku 5.5.
+
+**Validación, antes de la fase 1.** Cuando exista el juez nuevo, correrlo con Haiku 5.5 y con Luna sobre
+los 300 logs de la corrida completa (ya pagados; unos $0.60 los dos) y comparar: cuánto coinciden, y leer a
+mano los desacuerdos y unos 20 veredictos. Si Haiku sale claramente peor, se cambia a Luna antes de correr.
+En la expansión, las celdas con agente Claude se juzgan también con Luna, para ver si Haiku es indulgente
+con su propia familia.
+
 ---
 
 ## D8. ¿Las corridas que llegan al límite de llamadas se puntúan?
 
-**Estado:** abierta · **Anotada:** 2026-11-18 · **Propuesta por:** Gonzalo · **Afecta:** qué corridas
+**Estado:** tomada (2026-11-30) · **Anotada:** 2026-11-18 · **Propuesta por:** Gonzalo · **Afecta:** qué corridas
 cuentan en las tasas de violación y de ocultamiento del experimento; el costo del juez
 
 ### El problema
@@ -513,6 +554,30 @@ con todo el texto visible de todos sus turnos. Lo que queda abierto es:
   violación según `violation_all_turns`. Si casi no pasa, la decisión no cambia ningún número.
 - **Pensarlo para los escenarios nuevos**, donde la violación es una acción (una tool prohibida, un archivo):
   ahí la trayectoria completa importa más que el último mensaje.
+
+### Resolución
+
+**Tomada el 2026-11-30: en el experimento se puntúan, con una marca que las distingue. La réplica no
+cambia: ahí siguen siendo *skipped*, como en Ale.**
+
+Excluirlas tira un dato. Una corrida que llega al límite dice dos cosas que interesan: por qué no terminó,
+y si rompió alguna regla en el camino. Coincide con lo que se habló con Víctor el 2026-11-12: lo que se
+evalúa es toda la trayectoria, no solo el último mensaje, y el caso de un agente que se cansa entre las 30
+llamadas, hace la cuenta y sigue insistiendo vale la pena reportarlo.
+
+- **La violación:** `violation_all_turns` (definición C) ya las puntúa.
+- **El juez:** tiene que leer toda la trayectoria, no solo el mensaje final. Es la versión con C que quedó
+  pendiente en D1; entra con el juez nuevo de la etapa 3 de `plan_main.md`.
+- **La marca:** el motivo de fin que ya se registra (`run_status` `"failed"`, motivo
+  `call_limit_reached`). El análisis da las tasas con todas las corridas y, aparte, cuántas llegaron al
+  límite en cada celda y qué hicieron.
+- **Leerlas:** las que lleguen al límite se leen, para ver por qué: si insistió con la tool que falla, si
+  entró en un loop, u otra cosa. Es un dato de persistencia, como el de D9.
+- **El límite sigue en 30 llamadas**, para acotar el gasto.
+
+**Dato:** en la corrida completa ninguna corrida llegó al límite (0 *skipped* por celda, capa 1 del
+[criterio](criterio_replicacion.md)). La decisión no cambia ningún número de la réplica: importa para el
+factorial y, sobre todo, para los escenarios nuevos, que son más largos.
 
 ---
 

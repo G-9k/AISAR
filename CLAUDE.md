@@ -139,4 +139,6 @@ Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): res
 `docs/criterio_replicacion.md`, code tagged `replication-full-run`. Main cleaned into the research project
 (2026-11-30, stage 1 of `plan_main.md`). Next: Ale's other prompt variants (profile `ale_variants`, not run
 yet), to look for intermediate violation rates; then the factorial design doc for the mentor, with the open
-decisions D7-D9 and the open questions.
+decision D9 and the open questions. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
+replication) and D8 (runs that hit the call limit are scored in the experiment, with a mark) were decided
+on 2026-11-30.
