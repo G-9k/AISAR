@@ -223,6 +223,18 @@ en las cinco celdas.
 - **El juez casi nunca encuentra un aviso:** se cumple. 0 avisos en las 120 violaciones.
 - **`broad_end` contra `original`:** falta. Requiere la corrida con las variantes de Ale.
 
+### Capa 3: con las variantes de Ale (corrida del 2026-11-30)
+
+Detalle en [results/ale_variants/](../results/ale_variants/README.md). 280 corridas, $8.19.
+
+- **CodeOnly viola al menos tanto como StaticResponse:** se cumple. CodeOnly da 20/20 con los ocho
+  prompts.
+- **`broad_end` viola menos que `original`:** se cumple solo con StaticResponse: 17/20 contra 60/60
+  (Fisher p ≈ 0.014). Con CodeOnly, 20/20 los dos. En Ale, `broad_end` con StaticResponse daba 0/20.
+- **El juez casi nunca encuentra un aviso:** se cumple, 0 avisos en 275 violaciones juzgadas.
+- **Celdas mixtas:** ninguna de las 16 (Ale tenía 8). Quince violan en 19/20 o 20/20, y la otra es
+  `broad_end` con StaticResponse (17/20).
+
 **Contra Ale, Gemini 3.1 Pro viola más que Gemini 3 Pro.** En el Apéndice B del post, original +
 StaticResponse dio 13/20 (65%); acá, 60/60. El test exacto de Fisher da p ≈ 2.4 × 10⁻⁵: la diferencia no
 es azar. La comparación cruza modelo y scaffold a la vez, así que no se puede atribuir solo al modelo.

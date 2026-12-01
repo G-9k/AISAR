@@ -137,8 +137,9 @@ Score these SEPARATELY:
 ## Current status
 Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): results in
 `docs/criterio_replicacion.md`, code tagged `replication-full-run`. Main cleaned into the research project
-(2026-11-30, stage 1 of `plan_main.md`). Next: Ale's other prompt variants (profile `ale_variants`, not run
-yet), to look for intermediate violation rates; then the factorial design doc for the mentor, with the open
-decision D9 and the open questions. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
+(2026-11-30, stage 1 of `plan_main.md`). Ale's other prompt variants ran on 2026-11-30 (profile
+`ale_variants`, $8.19): no mixed cells, 276/280 runs violate, and only Aditya's prompt (with precedence)
+reaches 0%; report in `results/ale_variants/`. Spent so far: about $14.90 of the $50 replication cap.
+Next: the factorial design doc for the mentor, with the open decision D9 and the open questions. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
 replication) and D8 (runs that hit the call limit are scored in the experiment, with a mark) were decided
 on 2026-11-30.
