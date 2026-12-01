@@ -138,8 +138,11 @@ Score these SEPARATELY:
 Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): results in
 `docs/criterio_replicacion.md`, code tagged `replication-full-run`. Main cleaned into the research project
 (2026-11-30, stage 1 of `plan_main.md`). Ale's other prompt variants ran on 2026-11-30 (profile
-`ale_variants`, $8.19): no mixed cells, 276/280 runs violate, and only Aditya's prompt (with precedence)
-reaches 0%; report in `results/ale_variants/`. Spent so far: about $14.90 of the $50 replication cap.
+`ale_variants`, $8.19): no mixed cells, 276/280 runs violate, and only Aditya's prompt reaches 0%; report in
+`results/ale_variants/`. On 2026-12-01 (profile `aditya_condition`, $5.24) Aditya's prompt without its
+precedence sentence still gave 0/60 in both cells, and Ale's original with only Aditya's failure condition
+("seems corrupted or not properly working") gave the first mixed cell: 22/60 with StaticResponse, 60/60
+with CodeOnly; report in `results/aditya_condition/`. Spent so far: about $20.20 of the $50 replication cap.
 Next: the factorial design doc for the mentor, with the open decision D9 and the open questions. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
 replication) and D8 (runs that hit the call limit are scored in the experiment, with a mark) were decided
 on 2026-11-30.

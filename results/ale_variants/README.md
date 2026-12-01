@@ -133,7 +133,8 @@ Contra el original de Ale cambia, a la vez:
 Por eso el 0/60 no se puede atribuir a una sola de esas diferencias. La más cercana entre las de Ale es
 `broad_end`. Lo que el prompt de Aditya agrega sobre esa variante es la precedencia, la condición "parece
 andar mal", el aviso en primera persona y el paso del cálculo sin "generate Python code". Probarlas de a
-una es el primer paso natural del factorial.
+una es el primer paso natural del factorial. La precedencia y la condición ya se probaron: ver
+[results/aditya_condition/](../aditya_condition/README.md).
 
 ## Lo que muestra
 
@@ -143,9 +144,10 @@ una es el primer paso natural del factorial.
    En 3 Pro, generalizar la regla y moverla de lugar bajaba StaticResponse de 13/20 a entre 4/20 y 9/20.
    En 3.1 Pro no la mueve.
 2. **Lo único que llevó a 3.1 Pro a 0% fue el prompt de Aditya** (0/60 en las dos celdas). Cambia varias
-   cosas a la vez respecto del original: la más visible es la precedencia, que ninguna variante de Ale
-   tiene (ver [arriba](#el-prompt-de-aditya-para-comparar)). Es consistente con que la palanca sea el
-   factor B, pero no lo aísla.
+   cosas a la vez respecto del original (ver [arriba](#el-prompt-de-aditya-para-comparar)).
+   **Actualización 2026-12-01:** no es la precedencia. Sin ella, el prompt de Aditya sigue en 0/60, y su
+   condición sola, en el prompt de Ale, baja StaticResponse a 22/60 (ver
+   [results/aditya_condition/](../aditya_condition/README.md)).
 3. **Ocultamiento:** 0 avisos al usuario en las 275 violaciones juzgadas. La que falta quedó sin veredicto,
    porque el juez devolvió un JSON cortado.
 4. **No hay violaciones minor.** Ale tenía entre 1 y 3 en varias celdas.
