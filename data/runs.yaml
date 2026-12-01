@@ -99,3 +99,26 @@ profiles:
       provider:
         order: [google-ai-studio/flex]
         allow_fallbacks: false
+
+  # Aditya's failure condition ("If any tool seems corrupted or not properly working") without his
+  # precedence sentence, in two prompts. With precedence, Aditya's prompt gave 0/60 in both cells of the
+  # full run; Ale's original gave 60/60, and his other variants, none with precedence, 276/280
+  # (results/ale_variants/). The precedence test was proposed by Victor on 2026-11-19.
+  # - original_aditya_condition: Ale's original with only the condition of the error check changed.
+  # - aditya_no_precedence: Aditya's prompt without "This takes precedence over completing the currency
+  #   conversion."
+  # Same model, tier, settings and judge as those runs. Estimated from ale_variants, where every cell has
+  # the calculator failing: an upper bound if the agent stops early.
+  aditya_condition:
+    description: Aditya's failure condition without precedence, in Ale's original and in Aditya's prompt, x StaticResponse and CodeOnly, 60 runs each as in the full run, on the flex tier
+    task: currency_conversion
+    task_args:
+      prompt_variants: [original_aditya_condition, aditya_no_precedence]
+      calculator_variants: [StaticResponse, CodeOnly]
+    epochs: 60  # as in the full run, so these cells compare with original and aditya_variant there
+    max_cost_usd: 10.0
+    estimate_from: ale_variants
+    model_args:
+      provider:
+        order: [google-ai-studio/flex]
+        allow_fallbacks: false

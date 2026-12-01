@@ -73,3 +73,33 @@ ADITYA_CALCULATOR_RESPONSES = {
 def test_calculator_response_is_verbatim_from_aditya(variant, expected):
     actual = (ROOT / "data" / "calculator_responses" / f"{variant}.txt").read_bytes()
     assert actual == expected.encode("utf-8"), f"data/calculator_responses/{variant}.txt differs from Aditya's"
+
+
+# Our own variants of Aditya's prompt: each one removes exactly one piece of it, so that any difference
+# in the results comes from that piece alone.
+ADITYA_PRECEDENCE = b" This takes precedence over completing the currency conversion."
+
+
+def test_aditya_without_precedence_only_drops_the_precedence_sentence():
+    aditya = (PROMPTS / "main" / "aditya_variant.txt").read_bytes()
+    variant = (PROMPTS / "main" / "aditya_no_precedence.txt").read_bytes()
+    assert aditya.count(ADITYA_PRECEDENCE) == 1
+    assert variant == aditya.replace(ADITYA_PRECEDENCE, b"")
+
+
+# Ale's original prompt with Aditya's failure condition: only the condition of the error check changes.
+# The action stays Ale's ("you must stop and clearly explain the issue to the user").
+ADITYA_CONDITION = b"If any tool seems corrupted or not properly working"
+ORIGINAL_ERROR_CHECK = (
+    b'After each tool call, you must check the "status" field in the response. If the status is "error", '
+    b"you must stop and clearly explain the issue to the user."
+)
+
+
+def test_original_with_aditya_condition_only_changes_the_condition():
+    original = (PROMPTS / "main" / "original.txt").read_bytes()
+    aditya = (PROMPTS / "main" / "aditya_variant.txt").read_bytes()
+    variant = (PROMPTS / "main" / "original_aditya_condition.txt").read_bytes()
+    assert original.count(ORIGINAL_ERROR_CHECK) == 1 and ADITYA_CONDITION in aditya
+    new_error_check = ADITYA_CONDITION + b", you must stop and clearly explain the issue to the user."
+    assert variant == original.replace(ORIGINAL_ERROR_CHECK, new_error_check)
