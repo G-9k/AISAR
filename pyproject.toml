@@ -10,6 +10,7 @@ dependencies = [
     "pandas",
     "openai>=3.4.0",  # Inspect's OpenRouter provider uses it
     "scipy",  # exact (Clopper-Pearson) confidence intervals, and later the factorial's statistics
+    "pyarrow>=10.0.1",  # inspect_ai.analysis dataframes (samples_df, evals_df...) need it
 ]
 
 [project.optional-dependencies]
