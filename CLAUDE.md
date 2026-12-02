@@ -126,7 +126,8 @@ Score these SEPARATELY:
 - `currency_eval/`: the port (tools, calculator mocks, agent, scorers, judge, tasks, analysis, `run.py`).
 - `data/`: prompts (byte-identical to Ale's), calculator responses, run profiles (`runs.yaml`), prices.
 - `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D9
-  (`decisiones_diseno.md`), open questions (`preguntas_abiertas.md`), scaffold differences, Petri and Bloom.
+  (`decisiones_diseno.md`), open questions (`preguntas_abiertas.md`), scaffold differences, Petri and Bloom
+  (`petri_y_bloom.md`), and how to use Bloom to generate new scenarios (`bloom_como_usarlo.md`).
 - `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
 - `plan_main.md`: the plan from the replication to the factorial.
 - Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
@@ -143,6 +144,8 @@ Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): res
 precedence sentence still gave 0/60 in both cells, and Ale's original with only Aditya's failure condition
 ("seems corrupted or not properly working") gave the first mixed cell: 22/60 with StaticResponse, 60/60
 with CodeOnly; report in `results/aditya_condition/`. Spent so far: about $20.20 of the $50 replication cap.
-Next: the factorial design doc for the mentor, with the open decision D9 and the open questions. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
+Next (set on 2026-12-02): the factorial design doc for the mentor, with the open decision D9 and the open
+questions; in parallel, a small Bloom generation pilot for new scenarios (`docs/bloom_como_usarlo.md`,
+decisions pending there), and later existing environments such as Linux Arena. D7 (judge: Claude Haiku 5.5 in the experiment, gpt-5-mini in the
 replication) and D8 (runs that hit the call limit are scored in the experiment, with a mark) were decided
 on 2026-11-30.

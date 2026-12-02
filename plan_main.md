@@ -160,7 +160,8 @@ cada paso con su confirmación.
 - **Fase 2:** C, solo en las celdas de la fase 1 con tasas intermedias.
 - **Después:** los otros modelos del `CLAUDE.md` (verificando los IDs antes) y escenarios nuevos donde la
   violación sea una acción visible en el transcript. Los escenarios nuevos se pueden generar con Bloom y
-  pasar a Inspect con nuestros factores: ver [petri_y_bloom.md](docs/petri_y_bloom.md).
+  pasar a Inspect con nuestros factores: ver [petri_y_bloom.md](docs/petri_y_bloom.md) y, para los pasos
+  concretos, [bloom_como_usarlo.md](docs/bloom_como_usarlo.md).
 
 **Costo, a ojo.** La corrida completa de la réplica costó $0.02 por corrida en flex, con el juez incluido.
 La fase 1 con un solo modelo son 25 celdas (con el control): ~$30 con 60 corridas por celda, ~$20 con 40.

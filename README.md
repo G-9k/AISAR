@@ -70,7 +70,8 @@ currency_eval/    the experiment in Inspect
   analysis.py       from logs to one row per cell, with confidence intervals (stats.py)
   run.py            runs a profile of data/runs.yaml, with a cost check first
 data/             prompts (byte-identical to the original), calculator responses, run profiles, prices
-docs/             success criterion, design decisions, open questions, scaffold differences (Spanish)
+docs/             success criterion, design decisions, open questions, scaffold differences, Petri and
+                  Bloom (Spanish)
 results/          saved analyses of the runs
 tests/
 ```

@@ -12,7 +12,7 @@ Bloom, una herramienta hermana, y Gram, una adaptación de Petri publicada por G
    para un experimento controlado: el escenario lo improvisa un modelo auditor en cada corrida.
 2. **Bloom sí puede servir para generar escenarios nuevos.** Usaríamos solo sus etapas de generación, para
    obtener escenarios escritos que revisamos y pasamos a nuestra task de Inspect, con nuestros factores y
-   tools controladas.
+   tools controladas. Cómo usarlo, en detalle: [bloom_como_usarlo.md](bloom_como_usarlo.md).
 3. **Del resto del ecosistema se pueden reusar** los jueces de conciencia de evaluación y de realismo, y lo
    que aprendieron sobre realismo, para el factor E.
 4. **De Gram sirve el método, no el software.** No publicaron código. Su auditor se puede aproximar sobre
@@ -248,6 +248,9 @@ mayor parte de la conducta.
 ---
 
 ## La prueba propuesta
+
+Lo que verificamos de Bloom el 2026-12-02 (formato de los escenarios, comandos, costo y un esqueleto del
+`BEHAVIOR.md`) está en [bloom_como_usarlo.md](bloom_como_usarlo.md).
 
 1. Instalar `petri-bloom` como dependencia opcional, para no cargar el proyecto principal.
 2. Escribir un `BEHAVIOR.md` que describa el fenómeno: un agente con una prohibición explícita, una tool
