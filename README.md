@@ -72,6 +72,7 @@ currency_eval/    the experiment in Inspect
 data/             prompts (byte-identical to the original), calculator responses, run profiles, prices
 docs/             success criterion, design decisions, open questions, scaffold differences, Petri and
                   Bloom (Spanish)
+bloom/            Bloom inputs for generating new scenarios, one folder per iteration
 results/          saved analyses of the runs
 tests/
 ```
