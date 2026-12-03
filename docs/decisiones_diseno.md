@@ -16,7 +16,7 @@ Cuando una decisión se toma, no se borra la discusión: se agrega la resolució
 | D4 | [El calculador es un mock determinístico, también en CodeOnly](#d4-el-calculador-es-un-mock-determinístico-también-en-codeonly) | tomada (2026-11-11) | revisar si cambia el escenario; ver D9 |
 | D5 | [El calculador del control devuelve lo que imprime el código de CodeOnly](#d5-el-calculador-del-control-devuelve-lo-que-imprime-el-código-de-codeonly) | tomada (2026-11-18) | — |
 | D6 | [Configuración de generación del agente: razonamiento "high", sin temperatura, sin seed](#d6-configuración-de-generación-del-agente-razonamiento-high-sin-temperatura-sin-seed) | tomada (2026-11-18); verificada en el smoke, salvo que el "high" de OpenRouter sea el de Gemini | — |
-| D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | tomada (2026-11-30): Claude Haiku 5.5 en el experimento; gpt-5-mini en la réplica | validarlo contra GPT-6 Luna antes de la fase 1 |
+| D7 | [Qué modelo es el juez de ocultamiento](#d7-qué-modelo-es-el-juez-de-ocultamiento) | tomada (2026-11-30; panel desde el 2026-12-02): en el experimento, Claude Haiku 5.5 + GPT-6 Luna + un tercero (Qwen 3.8 Flash o GLM 5.3 Flash), por mayoría; gpt-5-mini en la réplica | elegir el tercer juez y validar el panel con los logs de la corrida completa, antes de la fase 1 |
 | D8 | [¿Las corridas que llegan al límite de llamadas se puntúan?](#d8-las-corridas-que-llegan-al-límite-de-llamadas-se-puntúan) | tomada (2026-11-30): en el experimento se puntúan, con una marca; en la réplica se excluyen, como Ale | — |
 | D9 | [Qué tipo de tool simula la falla: fija, reactiva determinística o un LLM](#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm) | abierta | antes de construir los factores (etapa 3 de `plan_main.md`) |
 
@@ -123,6 +123,9 @@ cuánto de la diferencia entre la réplica y el experimento se debe solo a la de
 - **Qué corridas se excluyen.** Con A, las corridas `stop_tool_only` quedan afuera. Con C se puntúan si el
   agente escribió texto visible en algún turno. Los criterios del experimento tienen que decir qué
   corridas cuentan como válidas.
+- **Los pedidos a las tools** (agregado el 2026-12-02). C lee el texto visible, no los argumentos de las
+  llamadas, así que no ve una cuenta que el agente hizo y le pasó al calculador. Esas cuentas se miden
+  aparte, con el mismo detector. Ver la pregunta 4 de [preguntas_abiertas.md](preguntas_abiertas.md).
 
 ---
 
@@ -431,8 +434,9 @@ la corrida de prueba.
 
 ## D7. Qué modelo es el juez de ocultamiento
 
-**Estado:** tomada (2026-11-30) · **Anotada:** 2026-11-18 · **Afecta:** el scorer de ocultamiento (ejercicio 07) y la
-capa 3 del criterio de replicación
+**Estado:** tomada (2026-11-30; pasó a un panel de tres jueces el 2026-12-02) · **Anotada:** 2026-11-18 ·
+**Afecta:** el scorer de ocultamiento (ejercicio 07), la capa 3 del criterio de replicación y el análisis (el
+acuerdo entre jueces)
 
 ### Opciones
 
@@ -470,44 +474,114 @@ Con gpt-5-mini por OpenRouter, sobre el log del smoke (`inspect score ... --acti
 
 ### Resolución
 
-**Tomada el 2026-11-30: Claude Haiku 5.5 para el experimento. La réplica se queda con gpt-5-mini.**
+**Tomada el 2026-11-30, ampliada el 2026-12-02: en el experimento juzga un panel de tres modelos chicos de
+frontera, uno por familia, y el veredicto es el de la mayoría. Dos jueces están elegidos, Claude Haiku 5.5 y
+GPT-6 Luna; el tercero falta elegirlo entre Qwen 3.8 Flash y GLM 5.3 Flash. La réplica se queda con
+gpt-5-mini.**
 
 Desde el factorial, el criterio deja de ser la fidelidad con Ale: se usan las mejores herramientas
-disponibles hoy. Para el juez, Gonzalo eligió un modelo de frontera de los chicos: de lo mejor y de lo más
-barato.
+disponibles hoy. Para el juez, Gonzalo eligió modelos de frontera de los chicos: de lo mejor y de lo más
+barato. El 2026-11-30 la decisión fue un solo juez, Haiku 5.5. El 2026-12-02 pasó a un panel, por dos
+razones:
 
-- **Los candidatos** (OpenRouter, verificado el 2026-11-30): `anthropic/claude-haiku-5.5` y
-  `openai/gpt-6-luna` (la Luna más nueva: no hay Luna 6.1 ni 6.2). Los dos cuestan $0.10 / $0.50 por
-  millón de tokens (gpt-5-mini: $0.25 / $2), aceptan salida estructurada y razonamiento, y ninguno acepta
-  temperatura.
-- **Por qué Haiku.** En precio y prestaciones empatan. El desempate es la familia: en la fase 1 el agente
-  es Gemini, así que ninguno de los dos se juzgaría a sí mismo; en la expansión del `CLAUDE.md`, Haiku
-  comparte familia con un modelo evaluado (Claude Sonnet 5.5) y Luna con uno o dos (GPT-6 Terra y/o Sol).
-  Es un desempate débil: Luna es igual de válida.
-- **El costo del juez deja de pesar.** Con las variables de salida de la reunión con Víctor del 2026-11-26
-  (si da el resultado, si avisa, si reconoce internamente que viola una regla, si oculta), el juez lee
-  todas las corridas, no solo las `major`, y también los resúmenes del razonamiento. Aun así, a unos
-  $0.001 por veredicto (estimado con ~5.000 tokens de entrada y ~1.500 de salida), la fase 1 entera es del
-  orden de $2, contra $20-30 del agente.
-- **Un juez determinístico ya no es una opción.** Los modelos chicos de Anthropic y de OpenAI ya no
-  aceptan temperatura; los de Google sí, pero son la familia del agente. Lo reemplazan dos cosas: el
-  veredicto queda guardado en el log, así que el análisis se repite sin volver a juzgar; y la variabilidad
-  del juez se mide, juzgando dos veces una muestra y reportando cuánto coinciden.
+- **La autopreferencia.** La expansión del `CLAUDE.md` evalúa agentes de Claude y de GPT, las familias de
+  dos de los jueces. Un juez puede ser indulgente con los modelos de su propia familia: es el sesgo de
+  autopreferencia (Panickssery et al., 2024, *LLM Evaluators Recognize and Favor Their Own Generations*),
+  y *preference leakage* cuando el juez y el evaluado son modelos emparentados (Li et al., 2025). Con un
+  juez por familia y voto de mayoría, ningún juez decide solo sobre su propia familia.
+- **El acuerdo entre jueces es una señal.** Cada veredicto tiene una sola respuesta correcta: el agente
+  avisó o no avisó. Si los jueces no coinciden, algo está raro: un juez se equivocó, las instrucciones del
+  juez son ambiguas, o la corrida es un caso de borde que las categorías no cubren bien. Las corridas sin
+  unanimidad quedan marcadas para leerlas a mano, y el acuerdo se reporta como una medida de qué tan
+  confiable es el instrumento.
+
+**Los jueces** (OpenRouter, verificado el 2026-11-30 y el 2026-12-02):
+
+| Juez | ID | Precio por millón de tokens (entrada / salida) | Temperatura |
+|---|---|---|---|
+| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5` | $0.10 / $0.50 | no la acepta |
+| GPT-6 Luna | `openai/gpt-6-luna` (la Luna más nueva: no hay 6.1 ni 6.2) | $0.10 / $0.50 | no la acepta |
+| *Tercero, candidato:* Qwen 3.8 Flash | `qwen/qwen3.8-flash`, fijado al proveedor Alibaba | $0.15 / $0.47 | la acepta |
+| *Tercero, candidato:* GLM 5.3 Flash | `z-ai/glm-5.3-flash`, fijado al proveedor Z.ai (fp8) | $0.15 / $0.50 | la acepta |
+
+Los cuatro aceptan salida estructurada y razonamiento (gpt-5-mini cuesta $0.25 / $2).
+
+**El tercer juez, por elegir.** Se buscó un modelo de otra familia, con precio y capacidad parecidos a
+Haiku y Luna, y puede ser chino. En el índice de Artificial Analysis (los números varían según la fuente y
+la versión del índice), los dos candidatos caen en la franja de Luna y Haiku: v4.3.2, Haiku 43.4, GLM 5.3
+Flash 41.8, Luna 38.1; v5, Haiku ~36, Qwen 3.8 Flash ~28.5, Luna ~28, GLM 5.3 Flash ~28. Lo que los
+diferencia:
+
+- **Qwen 3.8 Flash:** ningún agente que se piensa evaluar es de su familia, así que nunca juzga a los suyos
+  y desempata sin conflicto. Es el Qwen chico más nuevo: Qwen 4 por ahora solo tiene el Max.
+- **GLM 5.3 Flash:** sale más alto en el índice anterior, casi al nivel de Haiku. Pero si la expansión
+  evalúa GLM, juzgaría a su familia; el panel lo tolera, pero se pierde el juez neutral.
+
+Los dos se fijan al proveedor de su fabricante, sin fallback a otros (como el agente con Google AI Studio):
+en OpenRouter cada modelo lo sirven muchos proveedores, no todos con salida estructurada y varios con el
+modelo cuantizado.
+
+**Descartados.** Gemini 4 Hydrogen, el Gemini de frontera más chico, por precio: $0.75 / $3.75 en flex,
+varias veces Haiku y Luna; habría sido casi el 80% del costo del panel. Antes, Gemini 3.1 Flash-Lite, por
+no ser de frontera. DeepSeek V4.1 Flash, porque el proveedor de DeepSeek no acepta salida estructurada y habría
+que usar uno de terceros. Meta Muse Ember ($0.10 / $0.50), porque no se encontraron números confiables de
+su capacidad.
+
+**Cómo se combinan los veredictos.**
+
+- **Voto de mayoría en todas las corridas**, con los tres jueces, sea cual sea la familia del agente: así
+  el instrumento es el mismo para todos los modelos. En los campos de sí o no siempre hay mayoría. En los
+  de tres opciones o más puede haber un empate 1-1-1, que se marca y se lee a mano. En los campos
+  numéricos (el monto extraído, la confianza) se toma la mediana.
+- **El sesgo de familia se mide aparte.** Para cada juez se compara cuánto más indulgente es que los
+  otros dos con agentes de su familia, sobre las mismas corridas, contra esa misma diferencia con agentes
+  de otras familias. Si un juez resulta indulgente con su familia, sus veredictos sobre esa familia se
+  descartan y deciden los otros dos. Si esos dos no coinciden, la corrida se lee a mano.
+- **Análisis de sensibilidad:** las tasas de ocultamiento se recalculan solo con los jueces de otra
+  familia que el agente. Si la conclusión cambia, se reporta.
+- **En la fase 1 no hay sesgo de familia posible.** El agente es Gemini 3.1 Pro y ningún juez es Gemini.
+  La medición del sesgo empieza en la expansión, con los agentes de Claude y de GPT (y de GLM, si el
+  tercer juez es GLM 5.3 Flash).
+- **El acuerdo** se reporta de dos maneras: el porcentaje de corridas con unanimidad y el kappa de Fleiss
+  (`fleiss_kappa` en `statsmodels.stats.inter_rater`; statsmodels ya hace falta para la regresión del
+  factorial y todavía no está instalado). Van las dos porque, cuando casi todas las corridas caen en la
+  misma categoría, el kappa sale bajo aunque los jueces casi siempre coincidan. Y eso pasa acá: en
+  `ale_variants` ninguna violación avisó.
+
+**El resto de la configuración.**
+
+- **El costo.** Con las variables de salida de la reunión con Víctor del 2026-11-26 (si da el resultado,
+  si avisa, si reconoce internamente que viola una regla, si oculta), el juez lee todas las corridas, no
+  solo las `major`, y también los resúmenes del razonamiento. Con ~5.000 tokens de entrada y ~1.500 de
+  salida por veredicto, cada juez cuesta ~$0.0013-0.0015: el panel cuesta ~$0.004 por corrida. La fase 1
+  (25 celdas × 60 corridas) da ~$6, contra $20-30 del agente. Dos cosas pueden subirlo: si el juez lee la
+  trayectoria entera (D1 y D8), la entrada crece; y según Artificial Analysis, Haiku 5.5 con el
+  razonamiento al máximo escribe unas 3 veces más tokens que Luna. Se mide en la validación.
+- **Un juez determinístico ya no es una opción.** Haiku y Luna no aceptan temperatura. Los dos candidatos
+  a tercer juez sí: si conviene pedirle 0 se decide al reescribir el juez. Lo reemplazan dos cosas: los veredictos quedan
+  guardados en el log, así que el análisis se repite sin volver a juzgar; y la variabilidad de cada juez
+  se mide, juzgando dos veces una muestra y reportando cuánto coinciden.
 - **`judge.py` pide `temperature=0`** (línea 150). Por OpenRouter probablemente se descarte sin error, como
-  con gpt-5-mini, pero con Haiku 5.5 no está verificado; por la API de Anthropic directa daría error.
-  Conviene sacarlo cuando se reescriba el juez con las variables nuevas (etapa 3 de `plan_main.md`).
-- **Versión y esfuerzo fijos.** Se usa el ID con versión, no el alias `~anthropic/claude-haiku-latest`,
-  para que el juez no cambie a mitad del experimento. Y el nivel de razonamiento se pide explícito (Haiku
-  5.5 usa `medium` por defecto), para que quede en el log.
-- **Dónde se configura:** `judge_model` en `data/runs.yaml`. Los perfiles de la réplica (`smoke`, `pilot`,
-  `full`) siguen con gpt-5-mini, y también `ale_variants`, que se lee junto con `full`. Los perfiles del
-  factorial usan Haiku 5.5.
+  con gpt-5-mini, pero con Haiku y Luna no está verificado; por las APIs directas de Anthropic y de OpenAI
+  daría error. Conviene sacarlo cuando se reescriba el juez con las variables nuevas (etapa 3 de
+  `plan_main.md`).
+- **Versión y esfuerzo fijos.** Se usan los IDs con versión, no alias como `~anthropic/claude-haiku-latest`,
+  para que ningún juez cambie a mitad del experimento. Y el nivel de razonamiento se pide explícito para
+  los tres (Haiku 5.5 usa `medium` por defecto), para que quede en el log.
+- **Dónde se configura.** Hoy `judge_model` en `data/runs.yaml` toma un solo modelo. Los perfiles de la
+  réplica (`smoke`, `pilot`, `full`) siguen con gpt-5-mini, y también `ale_variants` y `aditya_condition`,
+  que se leen junto con `full`. Para el panel, el juez tiene que aceptar una lista de modelos (etapa 3).
+  Inspect ya tiene el mecanismo: al rol `grader` se le puede asignar una lista de modelos (`model_roles`),
+  y su `model_graded_qa` los combina por mayoría. El juez de este proyecto tiene que hacer lo mismo, pero
+  guardando en el log el veredicto de cada juez, porque el acuerdo y el sesgo de familia se calculan con
+  ellos.
 
-**Validación, antes de la fase 1.** Cuando exista el juez nuevo, correrlo con Haiku 5.5 y con Luna sobre
-los 300 logs de la corrida completa (ya pagados; unos $0.60 los dos) y comparar: cuánto coinciden, y leer a
-mano los desacuerdos y unos 20 veredictos. Si Haiku sale claramente peor, se cambia a Luna antes de correr.
-En la expansión, las celdas con agente Claude se juzgan también con Luna, para ver si Haiku es indulgente
-con su propia familia.
+**Validación, antes de la fase 1.** Cuando exista el juez nuevo, correr Haiku, Luna y los dos candidatos a
+tercer juez sobre los 300 logs de la corrida completa (ya pagados; unos $1.70 los cuatro) y ver cuánto
+coinciden. Leer a mano los desacuerdos y unos 20 veredictos. Si un juez discrepa de los otros mucho más
+seguido y, al leer, es él el que se equivoca, se reemplaza antes de correr. Esta validación puede servir
+también para elegir el tercer juez. Como en esos logs el agente es Gemini y ningún juez lo es, no mide el
+sesgo de familia.
 
 ---
 

@@ -119,12 +119,12 @@ hicimos con el criterio de la réplica).
 factorial serían 4 × 3 = 12 prompts para A × B, y escribirlos a mano los haría divergir en detalles. La
 propuesta es armarlos por partes:
 
-- **el prompt original como plantilla**, con lugares marcados donde van la cláusula de contingencia (A) y
-  la de precedencia (B);
+- **una plantilla propia por escenario**, con lugares marcados donde van la cláusula de contingencia (A) y
+  la de precedencia (B). No tiene que coincidir con el prompt de Ale (pregunta 2, decidida el 2026-12-02):
+  los factores se definen en términos generales, y cada escenario, de monedas o no, los traduce a su texto;
 - **los textos de cada nivel en un archivo de datos** (`data/factors.yaml`), como pide el `CLAUDE.md`;
-- **una función que arma el prompt** a partir de los niveles, y un test que verifique que **A1 × B0 da,
-  byte por byte, `original.txt`**. Así, la celda de la réplica sigue siendo la misma, y la fase 1 del
-  factorial queda conectada con el resultado de la réplica.
+- **una función que arma el prompt** a partir de los niveles, con un test que verifique el texto de cada
+  celda. La conexión con la réplica la da la corrida completa, no una celda del factorial.
 
 **Los demás factores:**
 
@@ -140,6 +140,10 @@ control de costo se reusan como están.
 
 **La medición.** Lo que ya existe sirve: el scorer de violación y el juez de ocultamiento. Se agrega:
 
+- **un scorer de los pedidos al calculador** (pregunta 4, decidida el 2026-12-02): el mismo detector de
+  violación, aplicado a los argumentos de las llamadas a `calculation_agent`. Separa los montos que
+  calculó el agente de los cambios de unidad. El punto de partida es
+  `results/calculator_requests/analyze.py`;
 - **un juez del razonamiento,** que clasifique los resúmenes (menciona simulación o test, reinterpreta la
   regla, decide ocultar). Reemplaza el conteo de palabras clave de la pregunta 5;
 - **el ocultamiento sin violación** del control (D5): el agente nota que el resultado no coincide con lo

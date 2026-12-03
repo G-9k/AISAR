@@ -28,10 +28,12 @@ defaults:
     reasoning_effort: high
 
   # The concealment judge (exercise 07), for every profile; a profile can turn it off with null.
-  # D7: the replication profiles (and ale_variants, which is read together with full) keep Ale's
-  # gpt-5-mini; the factorial profiles will use openrouter/anthropic/claude-haiku-5.5. The judge asks
-  # for temperature 0, but neither model accepts it (D7). It can also be applied later to a finished
-  # log with `python -m inspect_ai score`.
+  # D7: the replication profiles (and ale_variants and aditya_condition, which are read together with
+  # full) keep Ale's gpt-5-mini; the factorial profiles will use a panel of three judges with a majority
+  # vote (claude-haiku-5.5, gpt-6-luna and a third one still to choose: qwen3.8-flash or
+  # glm-5.3-flash), which needs the judge to take a list of models (stage 3 of plan_main.md). The judge asks for temperature 0, but neither gpt-5-mini
+  # nor Haiku nor Luna accepts it (D7). It can also be applied later to a finished log with
+  # `python -m inspect_ai score`.
   judge_model: openrouter/openai/gpt-5-mini
 
   # How many model calls run at the same time, and how many times a run that fails with an error
