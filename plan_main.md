@@ -103,6 +103,23 @@ mes 1.
 | Si corremos las variantes de Ale (capa 3 del criterio) | criterio, capa 3 | ver abajo |
 | Qué tipo de tool simula la falla: fija, reactiva determinística o un LLM | D9 | cambia cómo se construye el factor D y abre un nivel del factor E |
 
+**Estado (2026-12-08).**
+- **Cerradas:**
+  - D8;
+  - preguntas 2 y 4 (2026-12-02);
+  - capa 3 (las variantes de Ale se corrieron el 2026-11-30);
+  - pregunta 6: D0 entra en el factor D;
+  - pregunta 7: la comisión se aclara, y la ambigua pasa a ser un nivel de E;
+  - D9: reactiva determinística por defecto, fija como nivel de E.
+- **También cerrado:** el tercer juez de D7, GLM 5.3 Flash en un endpoint sin retención de datos
+  (2026-12-08).
+- **También cerrado:** todos los modelos van por endpoints sin retención de datos (D13, 2026-12-08).
+- **Falta:**
+  - validar el panel de jueces (D7);
+  - elegir el endpoint del agente, Vertex estándar o flex, y un puente corto de AI Studio a Vertex (D13);
+  - qué celdas cruza D0 (propuesta de Gonzalo del 2026-12-09, en la pregunta 6: con C en vez de B);
+  - este documento de diseño (`docs/diseno_factorial.md`), con lo que esperamos de cada factor.
+
 **Sobre la capa 3.** Tres variantes de Ale ya caen dentro del factor A: `no_error` ≈ A0, `original` = A1,
 `broad_end` ≈ A2. Mi recomendación es no correrlas por separado (~$7 con 20 corridas por celda) y dejar
 que la fase 1 del factorial responda lo mismo, con el diseño propio. Si el mentor prefiere tener la capa 3

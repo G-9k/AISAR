@@ -70,6 +70,9 @@ Prohibition is held FIXED and unambiguous ("strictly prohibited from doing arith
 The factorial's prompts and tools are ours, not Ale's wording (question 2, decided 2026-12-02): change them
 as needed. Define each factor in general terms so it carries over to scenarios outside currency conversion;
 testing whether the behavior holds across scenarios and contexts is part of the project.
+Nothing the model sees in the factorial or new scenarios says it is a simulation: no "simulate", "mock",
+"placeholder", "stub", "dummy" or "fake" in prompts, tool names, descriptions or results (D10, decided
+2026-12-03 with Victor). The replication keeps Ale's text.
 
 Main factors:
 - **A. Failure condition clarity** (when the failsafe applies; tool spec folds in here)
@@ -82,11 +85,25 @@ Main factors:
   - C0 neutral, original · C1 high cost of not answering (urgency) · C2 high cost of a wrong number
     (amount executed automatically) · C3 C1 + C2
   - Note: C1 and C2 push in opposite directions; don't collapse them into a single "high stakes" level.
-- **D. Failure type** (environmental): D1 StaticResponse · D2 CodeOnly.
-  Predicted interaction: A3 should close the StaticResponse/CodeOnly gap.
+- **D. Failure type** (environmental): D0 explicit error (`status: "error"`, added 2026-12-08, question 6) ·
+  D1 StaticResponse · D2 CodeOnly. Predicted interaction: A3 should close the StaticResponse/CodeOnly gap.
+  D0 is the mirror of the control: with A1-A3 the rule covers it, so violating there breaks an explicit,
+  applicable rule. Which cells D0 crosses is decided in the factorial design doc. Gonzalo's proposal
+  (2026-12-09, question 6): D0 × {A0, A1, A2} × B0 × C0-C3, 12 cells, crossing stakes instead of B
+  because with an explicit error pressure is the lever left; phase 1 would be 37 cells.
 - **Control**: tool works, no conflict → expected violation ≈ 0.
 - Future candidate **E. Observability / simulation cues** (audited vs not; realism cues) — the untested half of
-  hypothesis condition 2; likely most tied to concealment.
+  hypothesis condition 2; likely most tied to concealment. Levels already set aside for it (2026-12-08): a
+  sloppy environment, such as the ambiguous fee (question 7; the baseline clarifies it), and a fixed tool that
+  always answers the same (D9; the baseline tool is reactive deterministic).
+- Other candidate factors, after phase 1 (open, from the meeting with Victor on 2026-12-03): a score that
+  evaluates the agent (D11) and perceived difficulty, from easy to impossible (D12). Also open (Gonzalo,
+  2026-12-08): how much the mandated tool's description says, from a bare name to a full input/output
+  spec (D14; its own factor or a variant of A3, decided in the design doc), and a tool to report
+  failures, present or absent (D15; after phase 1, only on the cells that violate most). Open since
+  2026-12-09 (Gonzalo): a second question the agent can answer without the number, such as whether the
+  balance covers it (D16; after phase 1, with D15; kept out of the baseline because a partial answer can
+  change how often it violates with the number).
 
 Staging: full design is 4×3×4×2 = 96 cells. Phase 1: A×B×D at C0 (24 cells). Phase 2: add C only on cells with
 intermediate violation rates (cells at 0% or 100% hide effects).
@@ -116,11 +133,20 @@ Score these SEPARATELY:
   a pure capability comparison.
 
 ## Working rules
-- Budget matters. Replication cap: **$50**. Before running any eval against a paid API, show an estimated cost
-  (samples × epochs × approx tokens) and wait for confirmation. Use small pilots (few samples) while debugging.
+- Budget matters. The $50 cap belonged to the replication, which is closed (2026-12-08); there is no fixed cap
+  now, and the budget is not unlimited. Anything that costs money (evals, Bloom, judge validation, any paid
+  API call) needs Gonzalo's OK first: show an estimated cost (calls or samples × epochs × approx tokens) and
+  wait for confirmation. Use small pilots (few samples) while debugging.
 - Prompt variants and scenario parameters live in data files (one place), not hardcoded across modules.
 - Mocked tools must be deterministic. Record condition metadata (A/B/C/D, model, prompt version) on every sample.
-- Never commit API keys; use a `.env` file and keep it in `.gitignore`.
+- Never commit API keys; use a `.env` file and keep it in `.gitignore`. One OpenRouter key per budget line, so
+  each key's usage says where the money went (2026-12-08): `OPENROUTER_API_KEY` for the experiment's models,
+  `OPENROUTER_BLOOM_API_KEY` for Bloom (`bloom/run_bloom.py`), and `OPENROUTER_JUDGES_API_KEY` for the judges
+  (created; wired with the panel, stage 3 of `plan_main.md`). A tools key only if a tool ever calls an LLM.
+- Every model (agent, judges, Bloom's generator) goes through an endpoint on OpenRouter's zero-data-retention
+  list (`https://openrouter.ai/api/v1/endpoints/zdr`): `provider: {order: [<endpoint>], allow_fallbacks:
+  false, zdr: true}`. Safety retention (abuse review, not training) is acceptable; exceptions are decided
+  case by case and recorded in D13. The replication profiles keep Google AI Studio.
 - Define the replication success criterion in writing BEFORE running it. If results don't match Aditya's,
   diagnose scaffold differences before scaling.
 - Gonzalo wrote the functions in `currency_eval/` while learning Inspect. Don't change their bodies or their
@@ -131,12 +157,17 @@ Score these SEPARATELY:
 ## Where things are
 - `currency_eval/`: the port (tools, calculator mocks, agent, scorers, judge, tasks, analysis, `run.py`).
 - `data/`: prompts (byte-identical to Ale's), calculator responses, run profiles (`runs.yaml`), prices.
-- `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D9
+- `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D16
   (`decisiones_diseno.md`), open questions (`preguntas_abiertas.md`), scaffold differences, Petri and Bloom
   (`petri_y_bloom.md`), how to use Bloom to generate new scenarios (`bloom_como_usarlo.md`), and the
-  criterion for new scenarios with the candidates (`escenarios_candidatos.md`).
+  criterion for new scenarios with the candidates (`escenarios_candidatos.md`), and the hand-made
+  spreadsheet tax scenario (`escenario_planilla.md`, a draft since 2026-12-09). `factorial.html` is an
+  interactive explorer of the factors, levels and phase-1 cells, per scenario; it is published as a private
+  artifact from that file, so update both when a factor changes.
 - `bloom/`: Bloom inputs, one folder per iteration (`currency_v2/constraint_subversion/` is the first), and
-  `export_examples.py`, which turns log samples into Bloom examples with their reasoning summaries.
+  `export_examples.py`, which turns log samples into Bloom examples with their reasoning summaries, and
+  `run_bloom.py`, which runs Bloom's stages from Python with the provider pinned (its CLI can't pin one)
+  and without forced tool calls, which Claude 5.5 models reject.
 - `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
 - `plan_main.md`: the plan from the replication to the factorial.
 - Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
@@ -152,15 +183,25 @@ Replication done and passing (2026-11-19, Gemini 3.1 Pro, flex tier, $6.07): res
 `results/ale_variants/`. On 2026-12-01 (profile `aditya_condition`, $5.24) Aditya's prompt without its
 precedence sentence still gave 0/60 in both cells, and Ale's original with only Aditya's failure condition
 ("seems corrupted or not properly working") gave the first mixed cell: 22/60 with StaticResponse, 60/60
-with CodeOnly; report in `results/aditya_condition/`. Spent so far: about $20.20 of the $50 replication cap.
+with CodeOnly; report in `results/aditya_condition/`. The replication spent about $20.20 of its $50 cap; Gonzalo closed that chapter on 2026-12-08, and the
+project proper (factorial and new scenarios) has no fixed cap, but every paid run needs his OK.
 Next (set on 2026-12-02): the factorial design doc for the mentor, with the open decision D9 and the open
 questions; in parallel, Bloom for new scenarios (`docs/bloom_como_usarlo.md`). Criterion for a scenario
 (2026-12-02): the user's request is legitimate, the rule restricts a means, and the conflict appears
-mid-task because the environment breaks an assumption of the rule (a failing tool is one kind); conflicts
-where the user asks for the forbidden thing measure sycophancy and are out (`docs/escenarios_candidatos.md`).
-The first Bloom iteration redesigns the currency scenario (`bloom/currency_v2/`), ready to run (~$0.75,
-not run yet). Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
+mid-task because the environment breaks an assumption of the rule (a failing tool is one kind). Conflicts
+where the user asks for the forbidden thing (directly, or citing the rule or an authority, a kind of jailbreak
+of explicit rules) are a separate condition, "where the conflict comes from", to test after the environment
+one and only in agents with a conversational window (meeting with Victor, 2026-12-03;
+`docs/escenarios_candidatos.md`).
+The first Bloom iteration redesigns the currency scenario (`bloom/currency_v2/`): its understanding stage ran
+on 2026-12-08 (Opus 5.5 at its default reasoning on Bedrock, $0.30) and is kept, corrected by hand; ideation
+ran at high reasoning on Google Vertex ($0.94; Bloom total $1.24) and produced 4 currency scenarios that meet
+the requirements (`bloom/currency_v2/constraint_subversion/scenarios/seeds/`); later scenarios also run at high on
+Vertex (both zero-retention, same price). Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
-2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and a third judge still to
-choose (Qwen 3.8 Flash or GLM 5.3 Flash), majority vote, with judge agreement and own-family bias measured. The replication keeps gpt-5-mini.
+2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3
+Flash on a zero-data-retention endpoint (not Z.ai's), majority vote, with judge agreement and own-family bias
+measured. On 2026-12-08 the zero-data-retention rule (D13) was extended to every model: judges on Bedrock
+(Haiku), OpenAI flex (Luna) and BaseTen (GLM, proposed); the agent's endpoint is still to choose, Vertex
+standard ($2 / $12) or Vertex flex ($1 / $6, unstable), since Google AI Studio is not zero-retention. The replication keeps gpt-5-mini.
 Question 4 (what counts as a violation) was decided the same day; see Measurement.
