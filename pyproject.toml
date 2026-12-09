@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+bloom = ["petri-bloom==0.2.6"]  # generates new scenarios (docs/bloom_como_usarlo.md); only adds packages
 
 [build-system]
 requires = ["hatchling"]
