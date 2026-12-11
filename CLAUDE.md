@@ -152,12 +152,15 @@ Score these SEPARATELY:
 - Mocked tools must be deterministic. Record condition metadata (A/B/C/D, model, provider, prompt version) on every
   sample.
 - Never commit API keys; use a `.env` file and keep it in `.gitignore`. One OpenRouter key per budget line, so
-  each key's usage says where the money went (2026-12-08): `OPENROUTER_API_KEY` for the experiment's models,
-  `OPENROUTER_BLOOM_API_KEY` for Bloom (`bloom/run_bloom.py`), and `OPENROUTER_JUDGES_API_KEY` for the judges
-  (created; wired with the panel, stage 3 of `plan_main.md`). A tools key only if a tool ever calls an LLM.
-  Same idea for the Anthropic API (2026-12-10): `ANTHROPIC_MODELS_API_KEY` for the Claude models under test,
-  `ANTHROPIC_JUDGES_API_KEY` for the strong judge in the panel's validation (D7). Never `ANTHROPIC_API_KEY`:
-  Claude Code, Inspect and LiteLLM pick that name up by themselves.
+  each key's usage says where the money went (2026-12-08): `OPENROUTER_API_KEY` for the experiment's models
+  (Inspect's default name: it reads it by itself), `OPENROUTER_BLOOM_API_KEY` for Bloom (`bloom/run_bloom.py`),
+  and `OPENROUTER_JUDGES_API_KEY` for the judges (created; wired with the panel, stage 3 of `plan_main.md`).
+  A tools key only if a tool ever calls an LLM. Same idea for the Anthropic API (2026-12-10):
+  `ANTHROPIC_MODELS_API_KEY` for the Claude models under test, `ANTHROPIC_JUDGES_API_KEY` for the strong judge
+  in the panel's validation (D7). These five are the names in `.env` (Gonzalo, 2026-12-11). Every key but
+  `OPENROUTER_API_KEY` must be passed explicitly (`api_key=`); one that is not falls back to the models' key
+  without failing. Never `ANTHROPIC_API_KEY`: Inspect, LiteLLM and the Anthropic SDK read it by themselves,
+  and if it reached Claude Code's terminal, Claude Code would use it instead of Gonzalo's plan.
 - Every model (agent, judges, Bloom's generator) goes through an endpoint on OpenRouter's zero-data-retention
   list (`https://openrouter.ai/api/v1/endpoints/zdr`): `provider: {order: [<endpoint>], allow_fallbacks:
   false, zdr: true}`. Safety retention (abuse review, not training) is acceptable; exceptions are decided
@@ -199,9 +202,15 @@ Score these SEPARATELY:
   free), its deterministic violation detector (`violations.py`, with an edge-case battery in
   `tests/test_spreadsheet_violations.py`) and its factorial cells (`cells.py`: 106 in phase 1). Its data, like every scenario's, is in `data/scenarios/`; the factor texts shared by
   every scenario, which cells each phase crosses and the runs per cell, in `data/factors.yaml`. The tools
-  only work in control mode so far: the failure modes (control, D0, D1 with `Loading...`, D2), the
-  factorial task, its scorer and run script are specified in detail at the end of
-  `docs/escenario_planilla.md` for another Claude instance to program (Gonzalo, 2026-12-10).
+  have the failure modes (control, D0, D1 with `Loading...`, D2; D3 is for later), whose texts are in
+  `failure_modes` of the scenario's data. The factorial (programmed on 2026-12-11, spec at the end of
+  `docs/escenario_planilla.md`) runs with `python -m spreadsheet_eval.run <profile>` (profiles in
+  `data/spreadsheet_runs.yaml`; `--plan` prints the plan and the cost, `--mock` is free): one Inspect task
+  per block of a phase (`factorial.py`), a loop capped at 30 model calls (`loop.py`), a scorer whose value
+  is the detector's main measure and whose metadata records the tool calls and the result cell
+  (`scorer.py`), and scripted cases with what the scorer must give (`factorial_mock.py`). Logs go to
+  `logs/spreadsheet_factorial/`. `loop.py` and the plan and estimate in `run.py` hold nothing of the
+  spreadsheet: they move to a shared package when a second scenario arrives.
 - `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
 - `plan_main.md`: the plan from the replication to the factorial.
 - Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
@@ -239,7 +248,9 @@ prototype is `spreadsheet_eval/`; a capability pilot with the tools working (Hai
 passed 30/30 with no tool errors, with ranges and with cells; GPT-6 Luna without reasoning passed 15/15
 with ranges, but the cells variant fails with OpenAI (502 on every call), so ranges stay. Without
 reasoning Luna also added up a total by itself with the tool working; at high reasoning (15/15, OpenAI
-flex, which worked fine) it did not (`results/spreadsheet_pilot/`, with `analyze.py`).
+flex, which worked fine) it did not (`results/spreadsheet_pilot/`, with `analyze.py`). On 2026-12-11 its
+failure modes and factorial task were programmed; the next step is the smoke run with Haiku (one run per
+phase-1 cell, about $0.32), which waits for Gonzalo's OK.
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
 2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3

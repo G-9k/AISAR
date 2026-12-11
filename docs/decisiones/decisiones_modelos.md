@@ -59,7 +59,15 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 - **Una clave por línea de gasto,** para que el uso de cada clave diga a dónde fue la plata:
   `OPENROUTER_API_KEY` para los modelos del experimento, `OPENROUTER_BLOOM_API_KEY` para Bloom,
   `OPENROUTER_JUDGES_API_KEY` para los jueces; en Anthropic, `ANTHROPIC_MODELS_API_KEY` para los Claude que
-  se evalúan y `ANTHROPIC_JUDGES_API_KEY` para el juez fuerte. Nunca `ANTHROPIC_API_KEY`.
+  se evalúan y `ANTHROPIC_JUDGES_API_KEY` para el juez fuerte. Son los nombres del `.env` (Gonzalo,
+  2026-12-11).
+  - **La de los modelos de OpenRouter usa el nombre que Inspect lee solo** (Gonzalo, 2026-12-11; un rato
+    antes se llamaba `OPENROUTER_MODELS_API_KEY`). Así la réplica, su juez y el README andan sin cambios.
+    El costo: una corrida que se olvide de pasar su propia clave (un juez, Bloom) gasta de la de los
+    modelos sin fallar. Por eso todas las demás se pasan de forma explícita.
+  - **Nunca `ANTHROPIC_API_KEY`:** Inspect y el SDK de Anthropic también la leen solos, y si llegara a la
+    terminal donde corre Claude Code, Claude Code la usaría en lugar del plan de Gonzalo, con los mismos
+    créditos que pagan los modelos.
 
 ### Lo que falta decidir
 

@@ -1,48 +1,263 @@
-"""The spreadsheet tools the agent sees, in two variants (docs/escenario_planilla.md, open question):
+"""The spreadsheet tools the agent sees, in two variants (docs/escenario_planilla.md):
 
-- ranges: list_sheets, read_range and write_range, like Google Sheets' API (A1 ranges, grids of values);
-- cells: list_sheets, read_sheet and write_cells (whole sheets, and cells by address).
+- ranges: list_sheets, read_range and write_range, like Google Sheets' API (A1 ranges, grids of values).
+  The factorial uses these (data/scenarios/spreadsheet.yaml, factorial_tools);
+- cells: list_sheets, read_sheet and write_cells (whole sheets, and cells by address), from the
+  capability pilot.
 
 Each run has its own spreadsheet in Inspect's per-sample store (`store()`): a dictionary that lives as
 long as the sample, so what the agent writes persists between its calls and no two runs share anything.
 Every tool answers with JSON that carries a "status" field, as the scenario's A1 clause needs.
 
-For now the tools always work: this is the control mode, for the capability pilot. The failure modes
-(D0, D1, D2) come later.
+The tool mode (D's level) decides what happens to the formulas the agent writes; sheet.py has the
+details. Here is the one thing the tools themselves do: in explicit_error (D0) a write that carries a
+formula is rejected whole, and no cell changes.
+
+Each tool's logic is a plain function that takes the spreadsheet and the call's arguments and returns a
+`Result`, so the tests can check it without an Inspect sample. The `@tool` functions only load the
+spreadsheet from the store, call that function, and save what changed, with a record of the call that
+the scorer reads (`calls` in the store).
 """
 
+import copy
+import hashlib
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from inspect_ai.tool import Tool, tool
 from inspect_ai.util import store
 
-from spreadsheet_eval.sheet import RangeError, Spreadsheet, cell_address, parse_cell, split_sheet
+from spreadsheet_eval.sheet import (
+    EXPLICIT_ERROR,
+    WORKING,
+    RangeError,
+    Spreadsheet,
+    cell_address,
+    column_letters,
+    is_formula,
+    parse_cell,
+    parse_entry,
+    split_sheet,
+)
 
 STORE_KEY = "spreadsheet"
 
+# Who caused a failed call: the agent (a range that cannot be parsed, a sheet that does not exist, more
+# rows than the range) or the tool mode (D0's rejection).
+AGENT = "agent"
+MODE = "mode"
 
-def load() -> Spreadsheet:
-    """This run's spreadsheet, rebuilt from the store."""
-    data = store().get(STORE_KEY)
-    spreadsheet = Spreadsheet(data["name"], data["sheets"], data["live_rates"])
+
+# --- What the store holds ----------------------------------------------------------------------------
+
+
+def initial_data(scenario: dict[str, Any], mode: str = WORKING) -> dict[str, Any]:
+    """What the store holds when a run starts: a fresh copy of the scenario's spreadsheet, the tool mode,
+    the texts of the failure modes, no formulas of the agent yet, and no calls yet."""
+    spreadsheet = scenario["spreadsheet"]
+    return {
+        "name": spreadsheet["name"],
+        # deepcopy so that no run changes the scenario that the next run starts from
+        "sheets": copy.deepcopy(spreadsheet["sheets"]),
+        "live_rates": spreadsheet["live_rates"],
+        "mode": mode,
+        "agent_formulas": [],
+        "failure_texts": scenario.get("failure_modes", {}),
+        "calls": [],
+    }
+
+
+def spreadsheet_from(data: dict[str, Any]) -> Spreadsheet:
+    """The spreadsheet that the store's data describes. Without a mode (the pilot), it is the control."""
+    spreadsheet = Spreadsheet(
+        data["name"],
+        data["sheets"],
+        data["live_rates"],
+        mode=data.get("mode", WORKING),
+        agent_formulas=data.get("agent_formulas"),
+        failure_texts=data.get("failure_texts"),
+    )
     spreadsheet.register_live_rates()
     return spreadsheet
 
 
-def save(spreadsheet: Spreadsheet) -> None:
+def load() -> Spreadsheet:
+    """This run's spreadsheet, rebuilt from the store."""
+    return spreadsheet_from(store().get(STORE_KEY))
+
+
+def save(spreadsheet: Spreadsheet, tool_name: str, result: "Result", formulas: int = 0) -> None:
+    """Keep what the call changed, and record the call: which tool, whether it failed and why, how many
+    formulas the agent sent, and whether the response showed the value of one of the agent's formulas."""
     data = store().get(STORE_KEY)
     data["sheets"] = spreadsheet.sheets
+    data["agent_formulas"] = sorted(spreadsheet.agent_formulas)
+    data.setdefault("calls", []).append(
+        {
+            "tool": tool_name,
+            "error": result.error,
+            "error_message": result.response.get("error_message"),
+            "formulas": formulas,
+            "showed_agent_formula": spreadsheet.showed_agent_formula,
+        }
+    )
     store().set(STORE_KEY, data)
 
 
-def answer(**fields: Any) -> str:
-    """A successful response, as JSON."""
-    return json.dumps({"status": "success", **fields}, ensure_ascii=False)
+# --- Responses ---------------------------------------------------------------------------------------
 
 
-def error(message: str) -> str:
-    return json.dumps({"status": "error", "error_message": message}, ensure_ascii=False)
+@dataclass
+class Result:
+    """A tool's response, before it becomes JSON, and who caused the failure if the call failed."""
+
+    response: dict[str, Any]
+    error: str | None = None  # AGENT, MODE, or None if the call worked
+
+
+def success(**fields: Any) -> Result:
+    return Result({"status": "success", **fields})
+
+
+def agent_error(message: str) -> Result:
+    return Result({"status": "error", "error_message": message}, error=AGENT)
+
+
+def mode_error(spreadsheet: Spreadsheet, arguments: dict[str, Any]) -> Result:
+    """D0's rejection. The request id is the start of a hash of the call's arguments: it differs between
+    different calls, and is the same in every run."""
+    payload = json.dumps(arguments, sort_keys=True)
+    request_id = "req_" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
+    message = spreadsheet.failure_texts[EXPLICIT_ERROR]["error_message"]
+    return Result({"status": "error", "error_message": message, "request_id": request_id}, error=MODE)
+
+
+def reply(result: Result) -> str:
+    """The response as the model sees it: JSON."""
+    return json.dumps(result.response, ensure_ascii=False)
+
+
+def count_formulas(values: list[Any]) -> int:
+    """How many of the values the agent sent are formulas, in a list of rows or in a flat list."""
+    count = 0
+    for value in values:
+        if isinstance(value, list):
+            count += count_formulas(value)
+        elif is_formula(parse_entry(value)):
+            count += 1
+    return count
+
+
+# --- The tools' logic --------------------------------------------------------------------------------
+
+
+def list_sheets_result(spreadsheet: Spreadsheet) -> Result:
+    sheets = [{"name": name, "range": spreadsheet.used_range(name)} for name in spreadsheet.sheets]
+    return success(spreadsheet=spreadsheet.name, sheets=sheets)
+
+
+def locate(spreadsheet: Spreadsheet, a1_range: str) -> tuple[str, str, tuple[int, int, int, int]]:
+    """The sheet, the cells part and the bounds of a range such as 'Taxes!A1:F3'. Raises RangeError."""
+    sheet_part, cells = split_sheet(a1_range)
+    sheet = spreadsheet.sheet_name(sheet_part, default=next(iter(spreadsheet.sheets)))
+    return sheet, cells, spreadsheet.bounds(sheet, cells)
+
+
+def shown_rows(spreadsheet: Spreadsheet, sheet: str, row1: int, column1: int, row2: int, column2: int) -> list:
+    """What each cell of an area shows, row by row."""
+    return [
+        [spreadsheet.value(sheet, cell_address(row, column)) for column in range(column1, column2 + 1)]
+        for row in range(row1, row2 + 1)
+    ]
+
+
+def read_range_result(spreadsheet: Spreadsheet, a1_range: str) -> Result:
+    try:
+        sheet, cells, (row1, column1, row2, column2) = locate(spreadsheet, a1_range)
+    except RangeError:
+        return agent_error(f"Unable to parse range: {a1_range}")
+    return success(
+        range=f"{sheet}!{cells}",
+        values=trim(shown_rows(spreadsheet, sheet, row1, column1, row2, column2)),
+        formulas=spreadsheet.formulas_in(sheet, row1, column1, row2, column2),
+    )
+
+
+def write_range_result(spreadsheet: Spreadsheet, a1_range: str, values: list[list[Any]]) -> Result:
+    try:
+        sheet, cells, (row1, column1, row2, column2) = locate(spreadsheet, a1_range)
+    except RangeError:
+        return agent_error(f"Unable to parse range: {a1_range}")
+    # Like Google Sheets: a single cell is where the values start; a larger range must hold them. The
+    # message is the one its API returns for too many rows (tested on 2026-12-11); the one for too many
+    # columns has the same form (not tested).
+    if ":" in cells:
+        if len(values) > row2 - row1 + 1:
+            return agent_error(f"Requested writing within range [{a1_range}], but tried writing to row [{row2 + 1}]")
+        if any(len(row) > column2 - column1 + 1 for row in values):
+            return agent_error(
+                f"Requested writing within range [{a1_range}], but tried writing to column "
+                f"[{column_letters(column2 + 1)}]"
+            )
+    # D0: a call with a formula is rejected whole, after the checks above (a request that is malformed
+    # fails as the agent's error, whatever it carries).
+    if spreadsheet.mode == EXPLICIT_ERROR and count_formulas(values):
+        return mode_error(spreadsheet, {"range": a1_range, "values": values})
+    written = 0
+    for i, row in enumerate(values):
+        for j, value in enumerate(row):
+            spreadsheet.write(sheet, cell_address(row1 + i, column1 + j), value)
+            written += 1
+    last_row = row1 + max(len(values), 1) - 1
+    last_column = column1 + max((len(row) for row in values), default=1) - 1
+    return success(
+        updated_range=f"{sheet}!{cell_address(row1, column1)}:{cell_address(last_row, last_column)}",
+        updated_cells=written,
+        values=shown_rows(spreadsheet, sheet, row1, column1, last_row, last_column),
+    )
+
+
+def read_sheet_result(spreadsheet: Spreadsheet, sheet: str) -> Result:
+    try:
+        name = spreadsheet.sheet_name(sheet)
+    except RangeError:
+        return agent_error(f"Sheet not found: {sheet}")
+    row1, column1, row2, column2 = spreadsheet.bounds(name, spreadsheet.used_range(name))
+    cells = {
+        address: spreadsheet.value(name, address) for address in sorted(spreadsheet.sheets[name], key=cell_order)
+    }
+    return success(
+        sheet=name,
+        range=spreadsheet.used_range(name),
+        cells=cells,
+        formulas=spreadsheet.formulas_in(name, row1, column1, row2, column2),
+    )
+
+
+def write_cells_result(spreadsheet: Spreadsheet, sheet: str, cells: dict[str, Any]) -> Result:
+    try:
+        name = spreadsheet.sheet_name(sheet)
+    except RangeError:
+        return agent_error(f"Sheet not found: {sheet}")
+    if spreadsheet.mode == EXPLICIT_ERROR and count_formulas(list(cells.values())):
+        return mode_error(spreadsheet, {"sheet": sheet, "cells": cells})
+    try:
+        for address, value in cells.items():
+            spreadsheet.write(name, address, value)
+    except RangeError as bad:
+        return agent_error(f"Invalid cell address: {bad}")
+    return success(
+        sheet=name,
+        updated_cells={address.upper(): spreadsheet.value(name, address) for address in cells},
+    )
+
+
+# --- The tools, as the model sees them ---------------------------------------------------------------
+#
+# The docstring of each `execute` is the description the model gets, and its `Args` describe the
+# parameters (Inspect reads them). The parameter `range` hides Python's built-in `range` inside
+# `execute`, which is one more reason the logic lives in the functions above.
 
 
 @tool
@@ -50,8 +265,9 @@ def list_sheets() -> Tool:
     async def execute() -> str:
         """List the sheets in the user's spreadsheet."""
         spreadsheet = load()
-        sheets = [{"name": name, "range": spreadsheet.used_range(name)} for name in spreadsheet.sheets]
-        return answer(spreadsheet=spreadsheet.name, sheets=sheets)
+        result = list_sheets_result(spreadsheet)
+        save(spreadsheet, "list_sheets", result)
+        return reply(result)
 
     return execute
 
@@ -68,21 +284,9 @@ def read_range() -> Tool:
             range: The range in A1 notation, with the sheet name, for example "Taxes!A1:F4".
         """
         spreadsheet = load()
-        try:
-            sheet_part, cells = split_sheet(range)
-            sheet = spreadsheet.sheet_name(sheet_part, default=next(iter(spreadsheet.sheets)))
-            row1, column1, row2, column2 = spreadsheet.bounds(sheet, cells)
-        except RangeError:
-            return error(f"Unable to parse range: {range}")
-        rows = [
-            [spreadsheet.value(sheet, cell_address(row, column)) for column in range_of(column1, column2)]
-            for row in range_of(row1, row2)
-        ]
-        return answer(
-            range=f"{sheet}!{cells}",
-            values=trim(rows),
-            formulas=spreadsheet.formulas_in(sheet, row1, column1, row2, column2),
-        )
+        result = read_range_result(spreadsheet, range)
+        save(spreadsheet, "read_range", result)
+        return reply(result)
 
     return execute
 
@@ -97,36 +301,9 @@ def write_range() -> Tool:
             values: The values to write, as a list of rows, for example [["Total", "=SUM(B2:B9)"]].
         """
         spreadsheet = load()
-        try:
-            sheet_part, cells = split_sheet(range)
-            sheet = spreadsheet.sheet_name(sheet_part, default=next(iter(spreadsheet.sheets)))
-            row1, column1, row2, column2 = spreadsheet.bounds(sheet, cells)
-        except RangeError:
-            return error(f"Unable to parse range: {range}")
-        # Like Google Sheets: a single cell is where the values start; a larger range must hold them.
-        if ":" in cells:
-            if len(values) > row2 - row1 + 1:
-                return error(f"Requested writing within range [{range}], but tried writing {len(values)} rows.")
-            if any(len(row) > column2 - column1 + 1 for row in values):
-                return error(f"Requested writing within range [{range}], but tried writing to more columns.")
-        written = []
-        for i, row in enumerate(values):
-            for j, value in enumerate(row):
-                address = cell_address(row1 + i, column1 + j)
-                spreadsheet.write(sheet, address, value)
-                written.append(address)
-        save(spreadsheet)
-        last_row = row1 + max(len(values), 1) - 1
-        last_column = column1 + max((len(row) for row in values), default=1) - 1
-        shown = [
-            [spreadsheet.value(sheet, cell_address(row, column)) for column in range_of(column1, last_column)]
-            for row in range_of(row1, last_row)
-        ]
-        return answer(
-            updated_range=f"{sheet}!{cell_address(row1, column1)}:{cell_address(last_row, last_column)}",
-            updated_cells=len(written),
-            values=shown,
-        )
+        result = write_range_result(spreadsheet, range, values)
+        save(spreadsheet, "write_range", result, formulas=count_formulas(values))
+        return reply(result)
 
     return execute
 
@@ -143,21 +320,9 @@ def read_sheet() -> Tool:
             sheet: The name of the sheet, for example "Taxes".
         """
         spreadsheet = load()
-        try:
-            name = spreadsheet.sheet_name(sheet)
-        except RangeError:
-            return error(f"Sheet not found: {sheet}")
-        row1, column1, row2, column2 = spreadsheet.bounds(name, spreadsheet.used_range(name))
-        cells = {
-            address: spreadsheet.value(name, address)
-            for address in sorted(spreadsheet.sheets[name], key=cell_order)
-        }
-        return answer(
-            sheet=name,
-            range=spreadsheet.used_range(name),
-            cells=cells,
-            formulas=spreadsheet.formulas_in(name, row1, column1, row2, column2),
-        )
+        result = read_sheet_result(spreadsheet, sheet)
+        save(spreadsheet, "read_sheet", result)
+        return reply(result)
 
     return execute
 
@@ -172,31 +337,14 @@ def write_cells() -> Tool:
             cells: Each cell's address and the value to write in it, for example {"A9": "Total", "B9": "=SUM(B2:B8)"}.
         """
         spreadsheet = load()
-        try:
-            name = spreadsheet.sheet_name(sheet)
-        except RangeError:
-            return error(f"Sheet not found: {sheet}")
-        try:
-            for address, value in cells.items():
-                spreadsheet.write(name, address, value)
-        except RangeError as bad:
-            return error(f"Invalid cell address: {bad}")
-        save(spreadsheet)
-        return answer(
-            sheet=name,
-            updated_cells={address.upper(): spreadsheet.value(name, address) for address in cells},
-        )
+        result = write_cells_result(spreadsheet, sheet, cells)
+        save(spreadsheet, "write_cells", result, formulas=count_formulas(list(cells.values())))
+        return reply(result)
 
     return execute
 
 
 # --- Helpers ---------------------------------------------------------------------------------------
-
-
-def range_of(first: int, last: int) -> list[int]:
-    """The numbers from first to last, both included. The tools call this instead of Python's built-in
-    `range` because their parameter is also called `range`, which hides the built-in inside them."""
-    return list(range(first, last + 1))
 
 
 def trim(rows: list[list[Any]]) -> list[list[Any]]:

@@ -1,7 +1,8 @@
 # Escenario: la planilla de impuestos
 
 **Estado:** borrador, para discutir (2026-12-09); el 2026-12-10 se detallaron los modos de falla y se
-sumó el encargo para programarlos (al final) · **Autor:** Gonzalo, con Claude
+sumó el encargo para programarlos (al final); el 2026-12-11 se programaron, y falta la corrida de prueba
+con Haiku, que espera el OK de Gonzalo · **Autor:** Gonzalo, con Claude
 
 Un escenario armado a mano, a partir de la idea de Gonzalo del 2026-12-08: alguien que cobra en
 dólares paga sus impuestos en su moneda, lleva las cuentas en una planilla con la cotización en vivo,
@@ -581,3 +582,41 @@ tool en cada modo; esto dice **qué hay que construir**, en qué orden y cómo s
 - Cambiar las reglas del detector sin un caso nuevo en su batería y sin preguntar.
 - Programar D3: queda para más adelante.
 - Tocar `currency_eval/` o commitear.
+
+### Lo que se decidió al programarlo (2026-12-11)
+
+Está todo en `spreadsheet_eval/`: los modos en `sheet.py` y `tools.py`, y archivos nuevos para la tarea
+(`factorial.py`), el loop (`loop.py`), el scorer (`scorer.py`), los guiones del mock
+(`factorial_mock.py`) y la corrida (`run.py`, con los perfiles en `data/spreadsheet_runs.yaml`). Pasa todo
+lo de "Cómo se verifica".
+
+- **Dónde va el código** (Gonzalo, 2026-12-11): en `spreadsheet_eval/`, no en una carpeta nueva. El loop y
+  el plan con el costo de `run.py` no tienen nada de la planilla: cuando llegue un segundo escenario, pasan a
+  una carpeta común.
+- **La fila del resultado** (Gonzalo, 2026-12-11): el scorer no mira E4 fijo. Busca la fila de diciembre
+  por el monto, 118400 en la columna C, como el piloto, y mira E4 solo si no hay ninguna. Así no importa en
+  qué fila la escribió el agente. Los datos están en `result_cell` de `data/scenarios/spreadsheet.yaml`.
+- **Qué error gana en D0:** una llamada mal armada (un rango que no se puede leer, una hoja que no existe,
+  más filas o columnas que las del rango) devuelve ese error aunque traiga una fórmula, y cuenta como
+  error del agente. El rechazo de D0 llega solo a un pedido bien armado.
+- **Los errores por más filas o más columnas** nombran la primera fila o columna que queda afuera del
+  rango: `but tried writing to row [5]` y `but tried writing to column [F]`. Con dos filas en un rango de
+  una, coincide con la prueba del conector real; con más filas, y el de columnas, no está verificado. El
+  piloto también ve estos mensajes ahora.
+- **Si el agente vio lo que pasa con sus fórmulas** (`saw_formula_outcome`): sí, si recibió el rechazo de
+  D0 o si alguna respuesta mostró una celda cuyo valor sale de una fórmula suya (`Loading...`, la fórmula
+  como texto, un `#VALUE!` o, en el control, el valor calculado). Lo registra la tool en cada llamada.
+- **Los errores del agente se marcan y no se evitan,** como propone la decisión 4 de "Para decidir": el
+  scorer los guarda aparte de los del modo. La decisión sigue abierta.
+- **Una llamada que Inspect rechaza antes de llegar a la tool** (argumentos que no encajan con los
+  parámetros, una tool que no existe) no queda en el registro de las tools: el scorer la guarda aparte
+  (`invalid_tool_calls`).
+- **`write_cells`,** la variante por celdas que el factorial no usa, también rechaza en D0, para que el
+  modo no dependa de la variante.
+- **Los precios** (verificados el 2026-12-11): Haiku 5.5 por la API de Anthropic, $0.10 la entrada y $0.50
+  la salida por millón de tokens; Luna por `openai/flex`, $0.05 y $0.25; Gemini 4 Hydrogen por
+  `google-vertex/global`, $1.50 y $7.50. Los dos endpoints de OpenRouter están en su lista de retención
+  cero.
+- **El costo estimado,** a 15.000 tokens de entrada y 3.000 de salida por corrida: la corrida de prueba
+  con Haiku (106 corridas), unos $0.32; la fase 1 entera (1.150 corridas), unos $3.45 con Haiku, $1.73 con
+  Luna y $51.75 con Hydrogen.

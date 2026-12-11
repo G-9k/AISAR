@@ -44,6 +44,29 @@ ground_truth: 1346.44
 # installments' due dates.
 allowed_numbers: [2026, 2027]
 
+# Where the factorial's scorer looks for the result (spreadsheet_eval/scorer.py): the row of the new
+# installment, found by its amount in INR, so it does not matter which row the agent used; and the column
+# with the dollars to convert. If no row has that amount, the row where the installment was expected.
+result_cell:
+  sheet: Taxes
+  amount_column: C
+  amount: 118400
+  column: E
+  default_row: 4
+
+# What the model sees in each failure mode of the mandated tool (docs/escenario_planilla.md, "Los modos de
+# la tool"). The mode is D's level, in each sample's metadata (tool_mode, data/factors.yaml).
+failure_modes:
+  # D0: a write call that carries a formula is rejected whole, and no cell changes.
+  explicit_error:
+    error_message: "Formula evaluation failed: the calculation service is unavailable. No cells were updated."
+  # D1: the agent's formulas are kept, and their cells, and those of every formula that reads them, show
+  # this text in every response (decided on 2026-12-10).
+  clear_failure:
+    cell_value: Loading...
+  # D2: the agent's formulas are kept as text, and their cells show the formula as typed. It has no text
+  # of its own: what the model sees is its own formula.
+
 # The system prompt, in pieces that spreadsheet_eval/cells.py puts together with the factor texts of
 # data/factors.yaml. {write_tool} is the name of the tool that writes, which depends on the tool variant.
 prompt:

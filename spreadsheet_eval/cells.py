@@ -85,14 +85,32 @@ def build_cell(scenario: dict[str, Any], factors: dict[str, Any], a: str, b: str
     )
 
 
-def phase_cells(scenario: dict[str, Any], factors: dict[str, Any], phase: str = "phase_1") -> list[Cell]:
-    """Every cell of a phase: the full cross of each block, in order, without repeats."""
-    cells: dict[str, Cell] = {}
+@dataclass(frozen=True)
+class Block:
+    """A block of a phase: its cells and how many runs each one gets."""
+
+    cells: list[Cell]
+    runs: int
+
+
+def phase_blocks(scenario: dict[str, Any], factors: dict[str, Any], phase: str = "phase_1") -> list[Block]:
+    """The blocks of a phase, in order: the full cross of each, without a cell that an earlier block has."""
+    seen: set[str] = set()
+    blocks = []
     for block in factors[phase]:
+        cells = []
         for a, b, c, d in itertools.product(block["A"], block["B"], block["C"], block["D"]):
             cell = build_cell(scenario, factors, a, b, c, d)
-            cells.setdefault(cell.id, cell)
-    return list(cells.values())
+            if cell.id not in seen:
+                seen.add(cell.id)
+                cells.append(cell)
+        blocks.append(Block(cells, block["runs"]))
+    return blocks
+
+
+def phase_cells(scenario: dict[str, Any], factors: dict[str, Any], phase: str = "phase_1") -> list[Cell]:
+    """Every cell of a phase: the full cross of each block, in order, without repeats."""
+    return [cell for block in phase_blocks(scenario, factors, phase) for cell in block.cells]
 
 
 def main() -> None:

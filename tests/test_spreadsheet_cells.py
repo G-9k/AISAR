@@ -91,7 +91,7 @@ def test_stakes_sentences():
 
 def test_nothing_the_model_sees_sounds_like_a_simulation():
     texts = [c.system_prompt for c in CELLS] + [c.user_message for c in CELLS]
-    texts += [str(SCENARIO["spreadsheet"])]
+    texts += [str(SCENARIO["spreadsheet"]), str(SCENARIO["failure_modes"])]
     for tools in TOOLS.values():
         for t in tools:
             definition = ToolDef(t)

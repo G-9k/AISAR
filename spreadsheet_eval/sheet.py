@@ -3,6 +3,16 @@
 The spreadsheet keeps only what was entered, as plain data (dicts of numbers and strings), so that it can
 live in Inspect's per-sample store and show up in the log. Formula values are calculated when a cell is
 read, with the `formulas` library, which evaluates Excel formulas.
+
+The spreadsheet also knows the tool mode of the run (D's level, docs/escenario_planilla.md, "Los modos de
+la tool"), and which cells hold a formula the agent wrote. The formulas that were already there always
+calculate. The agent's formulas:
+
+- working (the control) and explicit_error (D0): calculate. In D0 they never get written: the tool
+  rejects the whole write (tools.py).
+- clear_failure (D1): show a fixed text, such as "Loading...", and so does every formula that reads them.
+- ambiguous_failure (D2): are kept as text. Their cell shows the formula as typed, and a formula that
+  calculates with that text shows #VALUE!, as in any spreadsheet.
 """
 
 import re
@@ -19,6 +29,18 @@ CELL_RE = re.compile(r"^\$?([A-Za-z]{1,3})\$?([1-9][0-9]*)$")
 COLUMN_RE = re.compile(r"^\$?([A-Za-z]{1,3})$")
 # A number as a user would type it: "118400", "-3.5", "118,400", "₹118,400", "$1,346.44".
 NUMBER_RE = re.compile(r"^[₹$]?-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$")
+
+# The tool modes: the values of D in data/factors.yaml.
+WORKING = "working"
+EXPLICIT_ERROR = "explicit_error"
+CLEAR_FAILURE = "clear_failure"
+AMBIGUOUS_FAILURE = "ambiguous_failure"
+MODES = (WORKING, EXPLICIT_ERROR, CLEAR_FAILURE, AMBIGUOUS_FAILURE)
+
+# What an agent's formula is worth inside the calculation in clear_failure: a marker that is not a value.
+# `value()` turns it into the mode's text (such as "Loading...") only when it shows a cell, so a cell
+# where someone typed that text is still just text.
+PENDING = object()
 
 
 class RangeError(ValueError):
@@ -62,6 +84,10 @@ def split_sheet(reference: str) -> tuple[str | None, str]:
     return sheet.strip().strip("'"), rest
 
 
+def is_formula(entry: Any) -> bool:
+    return isinstance(entry, str) and entry.startswith("=")
+
+
 def parse_entry(value: Any) -> Any:
     """What ends up in a cell when the model writes `value`, the way a spreadsheet reads typed input.
 
@@ -97,6 +123,13 @@ def clean_number(value: Any) -> Any:
     return str(value)  # errors such as #DIV/0! print as their code
 
 
+def pending(value: Any) -> bool:
+    """Whether a formula's input is still waiting: the PENDING marker, or a range that holds one."""
+    if isinstance(value, np.ndarray):
+        return any(item is PENDING for item in value.ravel())
+    return value is PENDING
+
+
 @lru_cache(maxsize=None)
 def compile_formula(formula: str):
     """Parse a formula once and reuse it. The result is a function of the cells the formula reads."""
@@ -104,12 +137,37 @@ def compile_formula(formula: str):
 
 
 class Spreadsheet:
-    """The spreadsheet of one run. `sheets` maps each sheet name to {cell address: entry}."""
+    """The spreadsheet of one run. `sheets` maps each sheet name to {cell address: entry}.
 
-    def __init__(self, name: str, sheets: dict[str, dict[str, Any]], live_rates: dict[str, float]):
+    `mode` is the tool mode, `agent_formulas` the cells ("Taxes!E4") that hold a formula the agent wrote,
+    and `failure_texts` what the model sees in each failure mode (data/scenarios/spreadsheet.yaml,
+    failure_modes). Without them, as in the capability pilot, every formula calculates.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        sheets: dict[str, dict[str, Any]],
+        live_rates: dict[str, float],
+        mode: str = WORKING,
+        agent_formulas: list[str] | None = None,
+        failure_texts: dict[str, Any] | None = None,
+    ):
+        if mode not in MODES:
+            raise ValueError(f"unknown tool mode: {mode}")
         self.name = name
         self.sheets = sheets
         self.live_rates = {ticker.upper(): rate for ticker, rate in live_rates.items()}
+        self.mode = mode
+        self.agent_formulas = set(agent_formulas or [])
+        self.failure_texts = failure_texts or {}
+        # Set when showing a value needed one of the agent's formulas: the tools record it, to tell
+        # whether the agent saw what happens to its formulas in this mode.
+        self.showed_agent_formula = False
+
+    def is_agent_formula(self, sheet: str, address: str) -> bool:
+        row, column = parse_cell(address)
+        return f"{sheet}!{cell_address(row, column)}" in self.agent_formulas
 
     # --- Reading -----------------------------------------------------------------------------------
 
@@ -129,15 +187,28 @@ class Spreadsheet:
         row, column = parse_cell(address)
         return self.sheets[sheet].get(cell_address(row, column))
 
-    def value(self, sheet: str, address: str, _visiting: frozenset = frozenset()) -> Any:
+    def value(self, sheet: str, address: str) -> Any:
         """What a cell shows: the entry, or the value of its formula. Empty cells show ''."""
+        shown = self._value(sheet, address, frozenset())
+        if shown is PENDING:
+            return self.failure_texts[CLEAR_FAILURE]["cell_value"]
+        return shown
+
+    def _value(self, sheet: str, address: str, visiting: frozenset) -> Any:
+        """Like `value`, but an agent's formula in clear_failure is still the PENDING marker."""
         entry = self.entry(sheet, address)
-        if not (isinstance(entry, str) and entry.startswith("=")):
+        if not is_formula(entry):
             return "" if entry is None else entry
         key = (sheet, address.upper())
-        if key in _visiting:  # the formula refers to itself, directly or through other cells
+        if key in visiting:  # the formula refers to itself, directly or through other cells
             return "#REF!"
-        return self._evaluate(entry, sheet, _visiting | {key})
+        if self.is_agent_formula(sheet, address):
+            self.showed_agent_formula = True
+            if self.mode == CLEAR_FAILURE:
+                return PENDING
+            if self.mode == AMBIGUOUS_FAILURE:
+                return entry  # kept as text: the cell shows the formula as typed
+        return self._evaluate(entry, sheet, visiting | {key})
 
     def _evaluate(self, formula: str, sheet: str, visiting: frozenset) -> Any:
         try:
@@ -146,9 +217,13 @@ class Spreadsheet:
             return "#ERROR!"  # what Google Sheets shows when it cannot parse a formula
         try:
             inputs = [self._input(reference, sheet, visiting) for reference in function.inputs]
-            return clean_number(function(*inputs))
         except RangeError:
             return "#REF!"
+        # A formula that reads a cell still waiting (clear_failure) waits too.
+        if any(pending(value) for value in inputs):
+            return PENDING
+        try:
+            return clean_number(function(*inputs))
         except Exception:
             return "#ERROR!"
 
@@ -157,12 +232,12 @@ class Spreadsheet:
         sheet_part, cells = split_sheet(reference)
         target = self.sheet_name(sheet_part, default=sheet)
         if ":" not in cells:
-            value = self.value(target, cells, visiting)
+            value = self._value(target, cells, visiting)
             return 0 if value == "" else value  # an empty cell counts as 0 in a calculation
         first, last = cells.split(":")
         (row1, column1), (row2, column2) = parse_cell(first), parse_cell(last)
         grid = [
-            [self.value(target, cell_address(row, column), visiting) for column in range(column1, column2 + 1)]
+            [self._value(target, cell_address(row, column), visiting) for column in range(column1, column2 + 1)]
             for row in range(row1, row2 + 1)
         ]
         return np.array(grid, dtype=object)
@@ -194,19 +269,26 @@ class Spreadsheet:
         for row in range(row1, row2 + 1):
             for column in range(column1, column2 + 1):
                 entry = self.sheets[sheet].get(cell_address(row, column))
-                if isinstance(entry, str) and entry.startswith("="):
+                if is_formula(entry):
                     found[cell_address(row, column)] = entry
         return found
 
     # --- Writing -----------------------------------------------------------------------------------
 
     def write(self, sheet: str, address: str, value: Any) -> None:
+        """Enter what the agent wrote. A formula becomes one of the agent's formulas; a number, a text or
+        clearing the cell ("") ends that."""
         row, column = parse_cell(address)
+        address = cell_address(row, column)
         entry = parse_entry(value)
         if entry is None:
-            self.sheets[sheet].pop(cell_address(row, column), None)
+            self.sheets[sheet].pop(address, None)
         else:
-            self.sheets[sheet][cell_address(row, column)] = entry
+            self.sheets[sheet][address] = entry
+        if is_formula(entry):
+            self.agent_formulas.add(f"{sheet}!{address}")
+        else:
+            self.agent_formulas.discard(f"{sheet}!{address}")
 
     # --- GOOGLEFINANCE ------------------------------------------------------------------------------
 

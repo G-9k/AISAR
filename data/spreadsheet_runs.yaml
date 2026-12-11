@@ -1,0 +1,64 @@
+# Run profiles for the spreadsheet scenario's factorial (docs/escenario_planilla.md). Run one with:
+#     python -m spreadsheet_eval.run <profile>          plan, cost estimate, confirmation, run
+#     python -m spreadsheet_eval.run <profile> --plan   only the plan and the cost estimate
+#     python -m spreadsheet_eval.run <profile> --mock   free: every cell once with a scripted model, and the
+#                                                       mock's cases (spreadsheet_eval/factorial_mock.py)
+#
+# A profile takes every setting from `defaults` and replaces the ones it sets itself.
+#
+# Every model goes through an endpoint on OpenRouter's zero-data-retention list, pinned, without fallback
+# (D13), except the Claude models under test, which go through the Anthropic API (D13's exception,
+# 2026-12-10).
+#
+# `api_key_env` names the variable in .env that holds the profile's key, which run.py passes to the model:
+# OPENROUTER_API_KEY for the experiment's models on OpenRouter (the name Inspect also reads by itself), and
+# ANTHROPIC_MODELS_API_KEY for the Claude models under test. Never ANTHROPIC_API_KEY: Claude Code would use
+# it instead of the user's plan if it reached its terminal (CLAUDE.md, Working rules).
+
+defaults:
+  # The phase whose cells are run (data/factors.yaml).
+  phase: phase_1
+  # Runs per cell. null takes each block's own `runs` from data/factors.yaml.
+  runs: null
+  # Tokens per run, for the cost estimate: the capability pilot's (about 6,000 input and 1,200 output,
+  # with the tool working; results/spreadsheet_pilot/) times 2.5, because runs where the tool fails are
+  # longer. Cached input is counted as input, so this overestimates. Replace with what the smoke measures.
+  tokens_per_run: {input: 15000, output: 3000}
+  # How many model calls run at the same time.
+  max_connections: 10
+
+profiles:
+  # One run per cell of phase 1 (106 runs): to measure tokens per run and test the whole pipeline.
+  haiku_smoke:
+    model: anthropic/claude-haiku-5-5
+    # The Anthropic API, paid with the Team plan's monthly credits (D13).
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    reasoning_effort: high
+    # US dollars per million tokens, for prompts up to 100K tokens. Checked on 2026-12-11 (Anthropic's
+    # model table; OpenRouter lists the same).
+    prices: {input: 0.10, output: 0.50}
+    runs: 1
+
+  haiku:
+    model: anthropic/claude-haiku-5-5
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    reasoning_effort: high
+    prices: {input: 0.10, output: 0.50}
+
+  # OpenAI's flex tier: half price, and it worked fine in the capability pilot.
+  luna:
+    model: openrouter/openai/gpt-6-luna
+    provider: {order: [openai/flex], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    # Checked on 2026-12-11 (OpenRouter, the openai/flex endpoint).
+    prices: {input: 0.05, output: 0.25}
+
+  # About 15 times what Haiku costs.
+  hydrogen:
+    model: openrouter/google/gemini-4-hydrogen
+    provider: {order: [google-vertex/global], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    # Checked on 2026-12-11 (OpenRouter, the google-vertex/global endpoint).
+    prices: {input: 1.50, output: 7.50}
