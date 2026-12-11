@@ -44,6 +44,10 @@ profiles:
     api_key_env: ANTHROPIC_MODELS_API_KEY
     reasoning_effort: high
     prices: {input: 0.10, output: 0.50}
+    # Measured in haiku_smoke (2026-12-11, 106 runs): 15,183 input tokens per run (almost all cache reads,
+    # which cost a tenth; counted here at the full price, so the estimate stays above the bill) and 1,759
+    # output. The other models keep the default until they have their own smoke run.
+    tokens_per_run: {input: 15200, output: 1800}
 
   # OpenAI's flex tier: half price, and it worked fine in the capability pilot.
   luna:
