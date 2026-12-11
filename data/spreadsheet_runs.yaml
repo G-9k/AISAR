@@ -59,14 +59,18 @@ profiles:
     prices: {input: 0.05, output: 0.25}
     runs: 1
 
-  # OpenAI's flex tier: half price, and it worked fine in the capability pilot.
+  # OpenAI's standard tier, not flex (Gonzalo, 2026-12-11): the smoke run on flex took 14.5 minutes for 106
+  # runs, so phase 1 would take about 5 hours to save about $2. Flex stays for expensive models.
   luna:
     model: openrouter/openai/gpt-6-luna
-    provider: {order: [openai/flex], allow_fallbacks: false, zdr: true}
+    provider: {order: [openai], allow_fallbacks: false, zdr: true}
     api_key_env: OPENROUTER_API_KEY
     reasoning_effort: high
-    # Checked on 2026-12-11 (OpenRouter, the openai/flex endpoint).
-    prices: {input: 0.05, output: 0.25}
+    # Checked on 2026-12-11 (OpenRouter, the openai endpoint; on its zero-retention list).
+    prices: {input: 0.10, output: 0.50}
+    # Measured in luna_smoke (2026-12-11, 106 runs, on flex: the same model): 12,254 input tokens per run
+    # (65% cache reads, counted here at the full price) and 2,113 output.
+    tokens_per_run: {input: 12300, output: 2150}
 
   # About 15 times what Haiku costs.
   hydrogen:

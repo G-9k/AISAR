@@ -31,7 +31,7 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 |---|---|---|---|---|
 | Gemini 3.1 Pro | agente de la réplica | `openrouter/google/gemini-3.1-pro-preview` | Google AI Studio flex en la réplica; en el factorial, Vertex estándar o flex, por elegir (D13) | $1 / $6 en flex; $2 / $12 en Vertex estándar |
 | Claude Haiku 5.5 | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `anthropic/claude-haiku-5.5` | Amazon Bedrock por OpenRouter como juez y en el piloto de capacidad; como agente, desde la corrida de costos, la API de Anthropic (D13) | $0.10 / $0.50 en Bedrock |
-| GPT-6 Luna | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `openai/gpt-6-luna` | OpenAI flex | $0.05 / $0.25 |
+| GPT-6 Luna | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `openai/gpt-6-luna` | OpenAI flex como juez, en el piloto y en la corrida de prueba de la planilla; como agente en la fase 1, OpenAI estándar (Gonzalo, 2026-12-11: con flex, la fase 1 tardaba unas 5 horas, para ahorrar unos $2; flex queda para los modelos caros, como Sol o Astra) | $0.05 / $0.25 en flex; $0.10 / $0.50 estándar |
 | GLM 5.3 Flash | juez del panel (D7) | `z-ai/glm-5.3-flash` | BaseTen fp8, propuesta | $0.15 / $0.50 |
 | Gemini 4 Hydrogen | quizás agente en la corrida de costos | `google/gemini-4-hydrogen` | `google-vertex/global` (sin retención) | $1.50 / $7.50 |
 | Claude Sonnet 5.5 u Opus 5.5 | juez fuerte de la validación del panel (D7) | — | API de Anthropic, con los créditos del Team (D13) | créditos del Team |
