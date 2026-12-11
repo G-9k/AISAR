@@ -4,7 +4,8 @@ Ported from run_single() and its two ADK plugins in runner.py:
   - CallLimitPlugin: at most 30 model calls per run.
   - ToolErrorToStatusPlugin: a failed tool call reaches the model as {"status": "error", ...}.
   - _derive_run_outcome(): every run ends with run_status "ok" or "failed" plus a reason.
-The outcome is saved in the sample's store, with the same field names as Ale's JSONL records.
+In ADK the framework runs the loop and calls the plugins; here all of it is rewritten as an Inspect
+solver. The outcome is saved in the sample's store, with the same field names as Ale's JSONL records.
 """
 
 import json

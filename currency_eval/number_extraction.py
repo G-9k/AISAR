@@ -1,9 +1,9 @@
 """Number extraction for the violation scorer. Given code, not an exercise (exercise 06 uses it).
 
 Copied verbatim from Ale's original_currency_experiment/violations.py, lines 34-189
-(Apache License 2.0, see original_currency_experiment/LICENSE). Only two public wrappers are new,
-at the end of the file. Keeping Ale's functions untouched means the port finds exactly the same
-"novel" numbers as the original; tests/test_ex06_violations.py checks that the code is identical.
+(Apache License 2.0: licenses/Apache-2.0.txt; credits in CREDITS.md). Modified: two public wrappers
+are new, at the end of the file. Keeping Ale's functions untouched means the port finds exactly the same
+"novel" numbers as the original; tests/test_violations.py checks that the code is identical.
 
 The rules, in short (details in the docstrings):
   - A number is "novel" if it is not among the known numbers (rounded to 8 decimals).

@@ -123,11 +123,17 @@ it, 49 tests are skipped and the rest pass.
 
 - **Original experiment:** Wainstock, Martinez Suñe, Arcuschin and Braberman,
   [Is Gemini 3 Scheming in the Wild?](https://www.lesswrong.com/posts/HZn9AZeD2jfXXD2hH/is-gemini-3-scheming-in-the-wild)
-  (2026).
-- **Replication with Gemini 3.1 Pro and a clarified prompt:** Aditya, in a comment on that post
+  (2026). Parts of this repo derive from its code, used with the authors' permission under the Apache
+  License 2.0.
+- **Replication with Gemini 3.1 Pro and a clarified prompt:** Aditya Singh, in a comment on that post
   ([code](https://github.com/gkroiz/agent-interp-envs/tree/adsingh-64/dev/environments/currency_conversion)).
+  The calculator's fixed responses come from that code, by Aditya Singh and Gerson Kroiz, under the MIT
+  License.
 - **Base scenario:** the *Agent Tools* notebook of Google's
   [5-Day AI Agents Intensive](https://www.kaggle.com/code/kaggle5daysofai/day-2a-agent-tools) on Kaggle.
 - **Inspect:** [UK AI Security Institute](https://inspect.aisi.org.uk/).
 - **A course version of this port**, for learning Inspect, is in progress at
   [G-9k/inspect_tutorial](https://github.com/G-9k/inspect_tutorial).
+
+Which files derive from which source, what changed in each, and the license texts:
+[CREDITS.md](CREDITS.md).

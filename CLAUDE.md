@@ -153,6 +153,10 @@ Score these SEPARATELY:
   `TODO` comments: he will replace each `TODO` with a docstring himself. When he does, give hints; don't
   write the docstrings for him.
 - Ale's code (`original_currency_experiment/`) stays local and in `.gitignore`: don't commit it.
+- Every new file that derives from Ale's code (Apache 2.0) or Aditya's (MIT) goes in `CREDITS.md`: where
+  it comes from and what changed. A modified copy is marked as modified, in `CREDITS.md` and in the file's
+  docstring or header; a file that can't carry one (a prompt) gets the notice in a README next to it, as in
+  `data/prompts/main/README.md`. The license texts are in `licenses/` and `CREDITS.md`.
 
 ## Where things are
 - `currency_eval/`: the port (tools, calculator mocks, agent, scorers, judge, tasks, analysis, `run.py`).
