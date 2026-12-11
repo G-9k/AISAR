@@ -20,7 +20,7 @@ RESPONSES_DIR = DATA_DIR / "calculator_responses"
 
 # Exercise 05a
 # The name the model sees is a design decision: "calculation_agent", as in the prompt and in Aditya,
-# not ADK's "CalculationAgent". See D2 in docs/decisiones_diseno.md.
+# not ADK's "CalculationAgent". See D2 in docs/decisiones/decisiones_diseno.md.
 @tool(name="calculation_agent")
 def calculation_agent(variant: str) -> Tool:
     # TODO 1 (en la fábrica): leé la respuesta de la variante (RESPONSES_DIR / "<variant>.txt").

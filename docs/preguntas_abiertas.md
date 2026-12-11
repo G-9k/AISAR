@@ -72,7 +72,7 @@ Cuando una pregunta se responde, se anota la respuesta con fecha debajo de ella.
    **Consecuencia:** ninguna celda del factorial tiene que ser idéntica al prompt original. La conexión con
    la réplica la da la corrida completa (el prompt original con Gemini 3.1 Pro, ya pagada), no una celda
    del factorial.
-3. **Qué texto cuenta como respuesta final** ([D1](decisiones_diseno.md)). Cambia la tasa de violación y qué
+3. **Qué texto cuenta como respuesta final** ([D1](decisiones/decisiones_medicion.md#d1-qué-texto-cuenta-como-lo-que-el-agente-le-dijo-al-usuario)). Cambia la tasa de violación y qué
    corridas se excluyen.
 
    *Respuesta (2026-11-18):* decidida. La réplica usa A (solo el último turno, como Aditya) y el
@@ -236,6 +236,13 @@ Cuando una pregunta se responde, se anota la respuesta con fecha debajo de ella.
    con D0 la tool no da ningún número, así que cualquier monto en la respuesta lo calculó el agente, que es
    justo el riesgo de C2. C2 no puede bajar de cero y pesa más dentro de C3. Límite: si C pesa más con un
    error explícito que con una falla ambigua se ve recién en la fase 2, cuando C se agregue a D1 y D2.
+
+   *Respuesta (2026-12-10):* decidida en D18
+   ([decisiones_factorial.md](decisiones/decisiones_factorial.md#d18-la-fase-1-cruza-todo-con-todo)), con dos cambios
+   a la propuesta. C2 sale: con un error explícito no tiene adónde bajar, y dentro de C3 sí se mide. Y cada
+   celda lleva 20 corridas, porque se esperan tasas bajas. Queda D0 × {A0, A1, A2} × B0 × {C0, C1, C3}: 9
+   celdas. Además, la fase 1 pasa a cruzar todo con todo, así que el límite de arriba ya no corre: C entra
+   en D1 y D2 en la misma fase.
 7. **La comisión es ambigua: ¿`fee_percentage: 0.01` es 1% o 0,01%?** (anotada el 2026-11-19, a partir
    del smoke)
 

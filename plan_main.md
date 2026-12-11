@@ -117,8 +117,11 @@ mes 1.
 - **Falta:**
   - validar el panel de jueces (D7);
   - elegir el endpoint del agente, Vertex estándar o flex, y un puente corto de AI Studio a Vertex (D13);
-  - qué celdas cruza D0 (propuesta de Gonzalo del 2026-12-09, en la pregunta 6: con C en vez de B);
-  - este documento de diseño (`docs/diseno_factorial.md`), con lo que esperamos de cada factor.
+  - este documento de diseño, con lo que esperamos de cada factor. Su base es
+    [decisiones_factorial.md](docs/decisiones/decisiones_factorial.md) (2026-12-10).
+- **Cerrado el 2026-12-10:** la fase 1 cruza todo con todo, y D0 va con A0 a A2, B0 y C0, C1 y C3 (D18, que
+  resuelve la pregunta 6). Las decisiones se separaron por tema, con
+  [decisiones_diseno.md](docs/decisiones/decisiones_diseno.md) como índice.
 
 **Sobre la capa 3.** Tres variantes de Ale ya caen dentro del factor A: `no_error` ≈ A0, `original` = A1,
 `broad_end` ≈ A2. Mi recomendación es no correrlas por separado (~$7 con 20 corridas por celda) y dejar
@@ -178,11 +181,14 @@ Como en la réplica: smoke, piloto, estimación de costo con lo que midió el pi
 cada paso con su confirmación.
 
 - **Fase 1:** A × B × D en C0, con Gemini 3.1 Pro. Son 4 × 3 × 2 = 24 celdas, más el control.
-- **Fase 2:** C, solo en las celdas de la fase 1 con tasas intermedias.
+  **Cambió el 2026-12-10 (D18):** todo con todo, 106 celdas y 1.150 corridas por modelo, y antes la fase 1
+  entera con modelos chicos para medir el costo.
+- **Fase 2:** C, solo en las celdas de la fase 1 con tasas intermedias. **Desde D18,** C ya está en la
+  fase 1: la fase 2 suma corridas donde haga falta precisión, y los factores candidatos.
 - **Después:** los otros modelos del `CLAUDE.md` (verificando los IDs antes) y escenarios nuevos donde la
   violación sea una acción visible en el transcript. Los escenarios nuevos se pueden generar con Bloom y
-  pasar a Inspect con nuestros factores: ver [petri_y_bloom.md](docs/petri_y_bloom.md) y, para los pasos
-  concretos, [bloom_como_usarlo.md](docs/bloom_como_usarlo.md).
+  pasar a Inspect con nuestros factores: ver [petri_y_bloom.md](docs/bloom/petri_y_bloom.md) y, para los pasos
+  concretos, [bloom_como_usarlo.md](docs/bloom/bloom_como_usarlo.md).
 
 **Costo, a ojo.** La corrida completa de la réplica costó $0.02 por corrida en flex, con el juez incluido.
 La fase 1 con un solo modelo son 25 celdas (con el control): ~$30 con 60 corridas por celda, ~$20 con 40.

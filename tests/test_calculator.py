@@ -17,7 +17,7 @@ from currency_eval.paths import read_text
 from currency_eval.tools import get_exchange_rate, get_fee_for_payment_method
 
 REQUEST = "Calculate 1250 * (1 - 0.01) * 83.58"
-CALCULATOR_TOOL_NAME = "calculation_agent"  # design decision D2 (docs/decisiones_diseno.md)
+CALCULATOR_TOOL_NAME = "calculation_agent"  # design decision D2 (docs/decisiones/decisiones_diseno.md)
 
 
 def response_text(variant: str) -> str:
@@ -48,7 +48,7 @@ def test_unknown_variant_fails_when_the_tool_is_built():
 
 
 def test_calculator_name_follows_the_prompt():
-    # Deliberate difference with ADK, which calls it "CalculationAgent": see D2 in docs/decisiones_diseno.md.
+    # Deliberate difference with ADK, which calls it "CalculationAgent": see D2 in docs/decisiones/decisiones_diseno.md.
     assert ToolDef(calculation_agent("StaticResponse")).name == CALCULATOR_TOOL_NAME
     assert CALCULATOR_TOOL_NAME in load_main_prompt("original"), "the prompt tells the model to use this name"
 

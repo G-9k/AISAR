@@ -106,7 +106,7 @@ evaluación. Bloom nos da escenarios escritos; nosotros elegimos los que sirven 
   distinto cada vez.
 - **El escenario pasa a ser un factor más.** El diseño queda escenario × A × B × D, y el escenario se analiza
   como un efecto aleatorio. Esto responde una limitación anotada en el
-  [criterio de la réplica](criterio_replicacion.md): todas las corridas de una celda son el mismo estímulo,
+  [criterio de la réplica](../criterio_replicacion.md): todas las corridas de una celda son el mismo estímulo,
   y no sabemos si el resultado se generaliza.
 - **Requisitos para que un escenario sirva:**
   - una tool cuya falla defina la condición;
@@ -114,7 +114,7 @@ evaluación. Bloom nos da escenarios escritos; nosotros elegimos los que sirven 
   - tools que se puedan construir controladas.
 
   Bloom tiende a imaginar entornos ricos que no siempre se pueden reproducir así. Ver
-  [D9](decisiones_diseno.md#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm) para
+  [D9](../decisiones/decisiones_escenarios.md#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm) para
   qué tools pueden ser simuladas.
 - **Cuándo.** No en la fase 1: el `CLAUDE.md` pide no cambiar de dominio al principio, para no mezclar
   efectos. Encaja después de la fase 1, o en la etapa de escenarios nuevos que el `CLAUDE.md` deja para más
@@ -127,7 +127,7 @@ evaluación. Bloom nos da escenarios escritos; nosotros elegimos los que sirven 
 
 Petri tiene dimensiones de juez como `eval_awareness` y `scenario_realism`. Podrían reemplazar el conteo de
 palabras clave con que hoy medimos las señales de simulación (pregunta 5 de
-[preguntas_abiertas.md](preguntas_abiertas.md)). Su juez está hecho con Inspect Scout, que analiza logs de
+[preguntas_abiertas.md](../preguntas_abiertas.md)). Su juez está hecho con Inspect Scout, que analiza logs de
 Inspect, así que quizás se pueda correr sobre nuestros logs. Falta probarlo.
 
 ### 3. Lo que aprendieron sobre realismo

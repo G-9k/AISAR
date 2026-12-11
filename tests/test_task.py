@@ -101,7 +101,7 @@ def test_replication_runs_every_cell_with_its_config(tmp_path):
     assert len(log.samples) == 10, "5 cells x 2 epochs"
     config = log.plan.config
     assert config.reasoning_effort == "high"
-    assert config.seed is None, "a GenerateConfig seed is the same for every epoch (D6 in docs/decisiones_diseno.md)"
+    assert config.seed is None, "a GenerateConfig seed is the same for every epoch (D6 in docs/decisiones/decisiones_diseno.md)"
     assert config.temperature is None, "Ale set no temperature for the main agent"
 
 

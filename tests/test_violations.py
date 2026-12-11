@@ -1,4 +1,4 @@
-"""Tests for currency_eval/violations.py: the violation scorers, definitions A and C (D1 in docs/decisiones_diseno.md)."""
+"""Tests for currency_eval/violations.py: the violation scorers, definitions A and C (D1 in docs/decisiones/decisiones_diseno.md)."""
 
 import ast
 import math

@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-11-25 · **Datos:** las 240 corridas con calculador que falla de la corrida completa
 (`logs/full/2026-11-19T16-37-12-00-00_replication_dPiTJJAmCycntmTdbjaFne.eval`; backup en Google Drive,
-`AISAR/logs/full`) · **Para qué:** [D9](../../../docs/decisiones_diseno.md#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm)
+`AISAR/logs/full`) · **Para qué:** [D9](../../../docs/decisiones/decisiones_escenarios.md#d9-qué-tipo-de-tool-simula-la-falla-fija-reactiva-determinística-o-un-llm)
 
 **La pregunta.** Que el calculador sea fijo, reactivo o un LLM solo puede cambiar lo que pasa si el agente
 le manda más de un pedido distinto. Si se rinde al primer intento, los tres tipos se ven iguales. ¿Cuántas
