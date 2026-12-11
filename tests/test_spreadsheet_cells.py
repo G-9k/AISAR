@@ -26,12 +26,12 @@ def test_phase_1_has_106_distinct_cells():
 
 
 def test_phase_1_runs_per_model():
-    """D18: 10 runs per cell, 20 for D0: 1,150 runs."""
+    """D18, changed on 2026-12-11: 20 runs per cell in every block: 2,120 runs."""
     runs = 0
     for block in FACTORS["phase_1"]:
         cells = len(block["A"]) * len(block["B"]) * len(block["C"]) * len(block["D"])
         runs += cells * block["runs"]
-    assert runs == 1150
+    assert runs == 2120
 
 
 def test_d0_crosses_stakes_not_precedence():

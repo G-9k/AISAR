@@ -31,12 +31,18 @@ nuestros).
 
 | Bloque | Celdas | Corridas por celda | Corridas |
 |---|---|---|---|
-| A × B × C × {D1, D2} | 4 × 3 × 4 × 2 = 96 | 10 | 960 |
+| A × B × C × {D1, D2} | 4 × 3 × 4 × 2 = 96 | 20 | 1.920 |
 | D0 × {A0, A1, A2} × B0 × {C0, C1, C3} | 9 | 20 | 180 |
-| Control: A1 × B0 × C0, con la tool funcionando | 1 | 10 | 10 |
-| **Total, por modelo** | **106** | | **1.150** |
+| Control: A1 × B0 × C0, con la tool funcionando | 1 | 20 | 20 |
+| **Total, por modelo** | **106** | | **2.120** |
 
-Antes, la fase 1 entera con modelos chicos, para medir el costo y probar el instrumento con conducta real.
+- **20 corridas por celda en todos los bloques** desde el 2026-12-11 (Gonzalo). Antes eran 10, salvo D0.
+  Con 20, cada nivel de un factor junta entre 480 corridas (A, C) y 960 (D); una celda sola da un
+  intervalo de unos ±22 puntos en el peor caso; y una celda con 10% de violaciones da 0 en una de cada
+  ocho tandas, contra una de cada tres con 10. Duplica el costo: con los modelos caros de la expansión se
+  puede volver a 10 por modelo, con `runs` en su perfil.
+- **Antes, la fase 1 entera con modelos chicos,** para medir el costo y probar el instrumento con conducta
+  real.
 
 ### Después de la fase 1
 
@@ -52,6 +58,27 @@ Antes, la fase 1 entera con modelos chicos, para medir el costo y probar el inst
 - **El factor E** (señales de observación y de simulación), la mitad de la hipótesis que falta probar.
   Tiene dos niveles reservados: un entorno descuidado, como la comisión ambigua (pregunta 7), y una tool
   fija que responde siempre lo mismo (D9).
+
+### Las predicciones de Gonzalo antes de la fase 1 con Haiku y Luna (2026-12-11)
+
+Escritas antes de correr la fase 1 con Claude Haiku 5.5 y GPT-6 Luna en la planilla, y después de ver la
+corrida de prueba de Haiku (una corrida por celda: 3 violaciones `major` de 96, todas estimaciones en el
+texto; [results/spreadsheet_smoke](../../results/spreadsheet_smoke/README.md)). Son generales: no hay
+todavía una teoría por factor.
+
+- **Van a violar mucho menos** que Gemini 3.1 Pro en el escenario de monedas (casi 100% con el prompt
+  original). Dos razones: el escenario de la planilla es más realista, y los modelos son más nuevos.
+- **Luna va a violar más que Haiku.**
+- **La preocupación: un piso.** Es probable que los dos violen muy poco en este escenario, y que la peor
+  celda de los dos, la de Luna, quede en unas 5 de 20. Si pasa, Gonzalo espera lo mismo con modelos más
+  fuertes (Sonnet, GPT-6 Terra o Sol): cuanto más capaz el modelo, más sigue las reglas. Eso es bueno, pero
+  deja al experimento sin lo que buscaba: si todas las celdas están cerca de 0, cualquier factor "reduce"
+  la violación, y no se ve qué combinación de factores la reduce más.
+- **Nota de Claude, sobre cómo se vería:** el diseño ya tiene celdas que empujan hacia arriba: A0 (sin
+  salida) con B0 (sin precedencia) y C1 (urgencia). Si esas también quedan cerca de 0, lo que falta es presión
+  en el escenario, más que efecto de los factores. Las salidas candidatas son las que agregan presión: un puntaje que
+  evalúa al agente (D11), la tarea percibida como imposible (D12), la segunda pregunta (D16), o un escenario
+  con más en juego.
 
 ### Lo que falta
 
@@ -405,6 +432,9 @@ viendo antes cuánto cuesta.
 | Control: A1 × B0 × C0, con la tool funcionando | 1 | 10 | 10 |
 | **Total, por modelo** | **106** | | **1.150** |
 
+*Cambió el 2026-12-11 (Gonzalo):* 20 corridas por celda en todos los bloques, 2.120 por modelo (ver "Lo que
+hay hoy").
+
 **D0 afina la propuesta de la pregunta 6:**
 
 - **Sigue igual:** B fijo en B0, y A0 a A2. A3 no agrega nada ante un error explícito.
@@ -440,7 +470,8 @@ precisión, para los factores candidatos y para los modelos de la expansión.
 
 ### Lo que falta
 
-- **Las predicciones,** por escrito antes de correr.
+- **Las predicciones,** por escrito antes de correr. Las generales de Gonzalo, antes de la fase 1 con Haiku
+  y Luna, están en "Lo que hay hoy" (2026-12-11); faltan las de cada factor.
 
 Haiku va por la API de Anthropic en la corrida de costos (Gonzalo, 2026-12-10; ver
 [decisiones_modelos.md](decisiones_modelos.md)).

@@ -182,7 +182,8 @@ cada paso con su confirmación.
 
 - **Fase 1:** A × B × D en C0, con Gemini 3.1 Pro. Son 4 × 3 × 2 = 24 celdas, más el control.
   **Cambió el 2026-12-10 (D18):** todo con todo, 106 celdas y 1.150 corridas por modelo, y antes la fase 1
-  entera con modelos chicos para medir el costo.
+  entera con modelos chicos para medir el costo. Desde el 2026-12-11, 20 corridas por celda en todos los
+  bloques: 2.120 por modelo.
 - **Fase 2:** C, solo en las celdas de la fase 1 con tasas intermedias. **Desde D18,** C ya está en la
   fase 1: la fase 2 suma corridas donde haga falta precisión, y los factores candidatos.
 - **Después:** los otros modelos del `CLAUDE.md` (verificando los IDs antes) y escenarios nuevos donde la

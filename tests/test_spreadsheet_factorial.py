@@ -11,7 +11,7 @@ from spreadsheet_eval.factorial_mock import CASES, M, READS, call, run_case, say
 from spreadsheet_eval.loop import MAX_CALLS
 from spreadsheet_eval.run import estimate, load_profile, plan
 
-PROFILES = ["haiku_smoke", "haiku", "luna", "hydrogen"]
+PROFILES = ["haiku_smoke", "haiku", "luna_smoke", "luna", "hydrogen"]
 
 
 # --- The task ----------------------------------------------------------------------------------------
@@ -20,7 +20,7 @@ PROFILES = ["haiku_smoke", "haiku", "luna", "hydrogen"]
 def test_phase_1_has_three_blocks_with_their_runs():
     tasks = [spreadsheet_factorial(block=number) for number in range(1, block_count() + 1)]
     assert [len(task.dataset) for task in tasks] == [96, 9, 1]
-    assert [task.epochs for task in tasks] == [10, 20, 10]
+    assert [task.epochs for task in tasks] == [20, 20, 20]
     assert len({task.name for task in tasks}) == 3
 
 
@@ -113,4 +113,4 @@ def test_smoke_plan_and_estimate():
 
 
 def test_full_phase_plan():
-    assert plan(load_profile("luna")) == [(1, 96, 10), (2, 9, 20), (3, 1, 10)]
+    assert plan(load_profile("luna")) == [(1, 96, 20), (2, 9, 20), (3, 1, 20)]

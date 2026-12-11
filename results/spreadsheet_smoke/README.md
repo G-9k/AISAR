@@ -62,8 +62,9 @@ calcular y da un número igual:
 - **Costo:** unos $0.14 con los precios de la caché (escribir, 1.25 veces la entrada; leer, 0.1 veces:
   los multiplicadores habituales de Anthropic, sin verificar para este modelo), y $0.25 contando la caché
   a precio lleno, que es como estima `run.py`.
-- **El perfil `haiku`** usa ahora estos tokens para estimar: la fase 1 entera (1.150 corridas) da $2.78 a
-  precio lleno, y probablemente cueste cerca de la mitad. Luna y Hydrogen siguen con el supuesto hasta
+- **El perfil `haiku`** usa ahora estos tokens para estimar: la fase 1 entera da $2.78 a precio lleno con
+  1.150 corridas, y $5.13 con las 2.120 que tiene desde que pasó a 20 corridas por celda (2026-12-11).
+  Probablemente cueste cerca de la mitad. Luna y Hydrogen siguen con el supuesto hasta
   tener su propia corrida de prueba.
 
 ## Lo que deja para la fase 1

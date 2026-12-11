@@ -109,8 +109,8 @@ Main factors:
   change how often it violates with the number).
 
 Staging (D18, decided 2026-12-10; it replaces adding C later only on cells with intermediate rates): phase 1
-crosses everything, A×B×C×{D1, D2} (96 cells, 10 runs each), plus the D0 block (9 cells, 20 runs) and the
-control (10 runs): 106 cells, 1,150 runs per model. First the whole phase 1 with small models to test the
+crosses everything, A×B×C×{D1, D2} (96 cells), plus the D0 block (9 cells) and the control: 106 cells, 20
+runs each since 2026-12-11 (Gonzalo; before, 10 except D0), 2,120 runs per model. First the whole phase 1 with small models to test the
 instrument and measure cost: Haiku 5.5 (through the Anthropic API, as when it is evaluated in the
 expansion; decided 2026-12-10), GPT-6 Luna, and maybe Gemini 4 Hydrogen, which costs ~15× more.
 Phase 2 adds runs where precision is needed, and the candidate factors.

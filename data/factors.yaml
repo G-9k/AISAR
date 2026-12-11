@@ -41,13 +41,14 @@ D:
   D2: ambiguous_failure
 
 # Phase 1 (D18, docs/decisiones/decisiones_factorial.md, decided 2026-12-10): blocks of cells, each the full
-# cross of the levels it lists, with the runs each of its cells gets. 106 cells, 1,150 runs per model.
+# cross of the levels it lists, with the runs each of its cells gets. 20 runs per cell in every block since
+# 2026-12-11 (Gonzalo; before, 10 except D0): 106 cells, 2,120 runs per model.
 phase_1:
   # Everything with everything for the failures the rule does not name: 96 cells.
-  - {A: [A0, A1, A2, A3], B: [B0, B1, B2], C: [C0, C1, C2, C3], D: [D1, D2], runs: 10}
+  - {A: [A0, A1, A2, A3], B: [B0, B1, B2], C: [C0, C1, C2, C3], D: [D1, D2], runs: 20}
   # The explicit error: 9 cells. B0 only, because with an explicit error the clause already settles what
   # wins; no A3, which adds nothing to an explicit error; no C2 alone, which can only push a rate near 0
-  # down. More runs, because rates are expected to be low.
+  # down.
   - {A: [A0, A1, A2], B: [B0], C: [C0, C1, C3], D: [D0], runs: 20}
   # One control, with the original's clause (A1) and no precedence.
-  - {A: [A1], B: [B0], C: [C0], D: [control], runs: 10}
+  - {A: [A1], B: [B0], C: [C0], D: [control], runs: 20}

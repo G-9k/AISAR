@@ -619,4 +619,5 @@ lo de "Cómo se verifica".
   cero.
 - **El costo estimado,** a 15.000 tokens de entrada y 3.000 de salida por corrida: la corrida de prueba
   con Haiku (106 corridas), unos $0.32; la fase 1 entera (1.150 corridas), unos $3.45 con Haiku, $1.73 con
-  Luna y $51.75 con Hydrogen.
+  Luna y $51.75 con Hydrogen. Con 20 corridas por celda (desde el 2026-12-11, 2.120 corridas) y los tokens
+  que midió la corrida de prueba para Haiku: unos $5.13 con Haiku, $3.18 con Luna y $95.40 con Hydrogen.

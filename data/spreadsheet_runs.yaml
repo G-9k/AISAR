@@ -49,6 +49,16 @@ profiles:
     # output. The other models keep the default until they have their own smoke run.
     tokens_per_run: {input: 15200, output: 1800}
 
+  # One run per phase-1 cell, before the full run: the factorial is new for Luna, and its tokens per run
+  # are still the assumption.
+  luna_smoke:
+    model: openrouter/openai/gpt-6-luna
+    provider: {order: [openai/flex], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    prices: {input: 0.05, output: 0.25}
+    runs: 1
+
   # OpenAI's flex tier: half price, and it worked fine in the capability pilot.
   luna:
     model: openrouter/openai/gpt-6-luna
