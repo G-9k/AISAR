@@ -11,18 +11,19 @@ dependencies = [
     "openai>=3.4.0",  # Inspect's OpenRouter provider uses it
     "scipy",  # exact (Clopper-Pearson) confidence intervals, and later the factorial's statistics
     "pyarrow>=10.0.1",  # inspect_ai.analysis dataframes (samples_df, evals_df...) need it
+    "formulas==1.3.4",  # evaluates the spreadsheet scenario's formulas (spreadsheet_eval/)
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
-bloom = ["petri-bloom==0.2.6"]  # generates new scenarios (docs/bloom_como_usarlo.md); only adds packages
+bloom = ["petri-bloom==0.2.6"]  # generates new scenarios (docs/bloom/bloom_como_usarlo.md); only adds packages
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["currency_eval"]
+packages = ["currency_eval", "spreadsheet_eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
