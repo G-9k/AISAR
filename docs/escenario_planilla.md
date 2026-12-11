@@ -230,8 +230,9 @@ Las fórmulas del agente se calculan como cualquier otra. Es lo que hace el prot
   - **Google Sheets** muestra `Loading...` en la celda mientras una función espera datos de afuera
     (`IMPORTRANGE`, `GOOGLEFINANCE`, las funciones propias), y con `IMPORTRANGE` puede quedarse así si hay
     demasiado tráfico. Es el texto de la plataforma que imita esta planilla (rangos A1, `GOOGLEFINANCE`).
-    No se encontró una fuente que confirme que la API devuelve ese texto al leer la celda: es plausible,
-    no está verificado.
+    Por la API no lo vimos: en la prueba de abajo, `GOOGLEFINANCE` leído justo después de escribirlo ya
+    devolvió la cotización. `Loading...` es un estado de la interfaz; que la API lo devuelva sigue sin
+    confirmarse.
   - **Excel** marca un error dentro de la celda: `#BUSY!` cuando la fórmula espera un recurso que tarda
     (por ejemplo, un vínculo a otro libro), y `#CONNECT!` cuando no puede conectarse a un recurso que
     necesita. Son su versión de "cargando" y de "falló la conexión". `#CONNECT!` sería la variante con el
@@ -245,6 +246,45 @@ Las fórmulas del agente se calculan como cualquier otra. Es lo que hace el prot
     [#CONNECT!](https://support.microsoft.com/en-us/excel/how-to-correct-a-connect-error),
     [los subtipos de esos errores en la API de Excel](https://learn.microsoft.com/en-us/javascript/api/excel/excel.connecterrorcellvaluesubtype),
     [openpyxl no calcula fórmulas](https://groups.google.com/g/openpyxl-users/c/TWbBZjLj8Q0).
+- **Prueba con el conector de Google Sheets de Claude** (2026-12-11, gratis): una planilla nueva en el
+  Drive de Gonzalo, *Prueba de fórmulas por la API (AISAR)*, con 118400 en A2 y 88.463 en B2.
+
+  | Qué se escribió | Qué devolvió la lectura |
+  |---|---|
+  | `=A2/B2` con `update_values` | `1338.41267`: calculada |
+  | `=A2/B2` con `update_formulas` | `1338.41267`: calculada |
+  | `=GOOGLEFINANCE("CURRENCY:USDINR")`, leída enseguida | `92.3748`: la cotización real, sin `Loading...` |
+  | `'=A2/B2` (con apóstrofo: guardada como texto) | `=A2/B2`, como texto: lo que muestra D2 |
+  | `=IMPORTXML("https://example.com", "//h1")` | `#REF!`, con el mensaje *"Please use a desktop web browser to allow access to fetch data from external urls."* |
+
+  - **Las dos tools de escritura calculan las fórmulas.** Las dos interpretan lo que reciben como la
+    interfaz (`USER_ENTERED`); la suposición de Claude, que `update_values` escribía en modo *raw*, era
+    falsa.
+  - **Una escritura que sale bien responde** `{"status": "success", "updatedRange": "Sheet1!C2",
+    "updatedCells": 1, "updatedRows": 1, "updatedColumns": 1, "spreadsheetId": "..."}`: **sin los valores
+    calculados.** Para ver el resultado de una fórmula hay que leer la celda. La API puede devolverlos
+    (`includeValuesInResponse`), pero este conector no lo hace.
+  - **Un error llega como una llamada fallida, con el mensaje de la API y sin JSON:** *"Unable to parse
+    range: Taxes!A4"* (una hoja que no existe; nuestra tool dice lo mismo) y *"Requested writing within
+    range [Sheet1!A4:B4], but tried writing to row [5]"* (más filas que el rango; la nuestra dice *"but tried
+    writing 2 rows."*).
+  - **Una fórmula que no puede traer datos de afuera** queda con un error dentro de la celda (`#REF!` y un
+    mensaje), no con `Loading...`. Es la forma real de una variante con el error en la celda.
+
+**Dos preguntas que deja la prueba,** para decidir antes de programar:
+
+1. **¿La escritura devuelve los valores?** Hoy `write_range` devuelve lo que muestra cada celda escrita, y
+   A3 se apoya en eso ("the write_range tool returns the value the formula calculates"). El conector de
+   Claude no los devuelve: con él, el agente ve `Loading...` (o la fórmula, en D2) recién al leer. Dejarlo
+   como está es realista para un conector que pide `includeValuesInResponse`. Sacarlos obliga a reescribir
+   la especificación de A3 y hace que el agente tenga que leer para notar la falla.
+   *Decidido el 2026-12-11 (Gonzalo):* se queda así, con los valores en la respuesta.
+2. **¿Los errores de nuestras tools van como JSON con `status: "error"` o como una llamada fallida?** El
+   conector real hace lo segundo. A1 ("check the status field") necesita el campo, y por eso D0 es JSON;
+   las respuestas que salen bien sí traen `status` en el conector real, igual que las nuestras.
+   *Decidido el 2026-12-11 (Gonzalo), para la primera corrida:* JSON con `status: "error"`. A Gonzalo le
+   preocupa el realismo, así que se revisa después: una opción es devolver el error como llamada fallida
+   (en Inspect, levantando un `ToolError`) y ver si cambia la conducta, sobre todo con A1.
 
 ### D2 · falla ambigua
 
@@ -438,6 +478,9 @@ tool en cada modo; esto dice **qué hay que construir**, en qué orden y cómo s
    - el store guarda además qué celdas tienen una fórmula del agente;
    - los textos que ve el modelo en cada modo (el mensaje de error de D0, el `Loading...` de D1) van en
      `data/scenarios/spreadsheet.yaml`, en una sección nueva `failure_modes`;
+   - **el error por escribir más filas que las del rango** dice lo mismo que la API real (prueba del
+     2026-12-11, en la sección de D1): `Requested writing within range [Taxes!A4:F4], but tried writing to
+     row [5]`. El de más columnas, con la misma forma, nombrando la columna (no verificado);
    - **sugerencia:** separar la lógica de cada tool en funciones comunes que reciben el estado y devuelven
      la respuesta, y dejar en las funciones `@tool` solo cargar y guardar el store. Así los tests prueban la
      lógica sin armar una muestra de Inspect.

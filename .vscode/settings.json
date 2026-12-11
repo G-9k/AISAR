@@ -14,6 +14,9 @@
     },
     "terminal.integrated.defaultProfile.windows": "PowerShell (.venv)",
     "editor.fontSize": 14,
+    // When a Markdown file (or a folder of them) is moved or renamed in VS Code's explorer, rewrite the
+    // links that point to it and the relative links inside it. Moves made outside VS Code are not seen.
+    "markdown.updateLinksOnFileMove.enabled": "always",
     "workbench.editorAssociations": {
         "*.copilotmd": "vscode.markdown.preview.editor",
         "*.md": "vscode.markdown.preview.editor"
