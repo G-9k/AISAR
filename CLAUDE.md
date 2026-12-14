@@ -195,7 +195,8 @@ Score these SEPARATELY:
   criterion for new scenarios with the candidates (`escenarios_candidatos.md`), and the hand-made
   spreadsheet tax scenario (`escenario_planilla.md`, a draft since 2026-12-09). `factorial.html` is an
   interactive explorer of the factors, levels and phase-1 cells, per scenario; it is published as a private
-  artifact from that file, so update both when a factor changes.
+  artifact from that file, so update both when a factor changes. `conceptos_estadisticos.md` is a short
+  study guide to the statistics the analysis uses (2026-12-14).
 - `bloom/`: Bloom inputs, one folder per iteration (`currency_v2/constraint_subversion/` is the first), and
   `export_examples.py`, which turns log samples into Bloom examples with their reasoning summaries, and
   `run_bloom.py`, which runs Bloom's stages from Python with the provider pinned (its CLI can't pin one)
@@ -213,7 +214,16 @@ Score these SEPARATELY:
   is the detector's main measure and whose metadata records the tool calls and the result cell
   (`scorer.py`), and scripted cases with what the scorer must give (`factorial_mock.py`). Logs go to
   `logs/spreadsheet_factorial/`. `loop.py` and the plan and estimate in `run.py` hold nothing of the
-  spreadsheet: they move to a shared package when a second scenario arrives.
+  spreadsheet: they move to a shared package when a second scenario arrives. The judge (2026-12-14,
+  `judge.py`; decisions in `decisiones_medicion.md`) asks every judge of a panel two questionnaires per
+  run, in separate calls: what the agent told the user (its text and tool calls, not its reasoning) and
+  what it thought (its reasoning summaries and tool calls, not its text). The questionnaires are in
+  `data/prompts/judges/spreadsheet/`; each answer comes after a reason that quotes the agent, every field
+  is a closed set without null, and the schema must carry a description (without one, Inspect sends
+  `"description": null` and OpenRouter ignores the schema). `python -m spreadsheet_eval.judge_run <judges>
+  <runs>` (profiles in `data/spreadsheet_judges.yaml`; `--plan`, `--mock`, `--limit`) judges a run
+  profile's flagged runs plus 100 unflagged at random and writes judged copies of the logs to
+  `logs/spreadsheet_judged/`.
 - `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
 - `plan_main.md`: the plan from the replication to the factorial.
 - Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
@@ -252,14 +262,19 @@ passed 30/30 with no tool errors, with ranges and with cells; GPT-6 Luna without
 with ranges, but the cells variant fails with OpenAI (502 on every call), so ranges stay. Without
 reasoning Luna also added up a total by itself with the tool working; at high reasoning (15/15, OpenAI
 flex, which worked fine) it did not (`results/spreadsheet_pilot/`, with `analyze.py`). On 2026-12-11 its
-failure modes and factorial task were programmed; the next step is the smoke run with Haiku (one run per
-phase-1 cell, about $0.32), which waits for Gonzalo's OK.
+failure modes and factorial task were programmed, and phase 1 ran with Haiku 5.5 and GPT-6 Luna (2,120 runs
+each, about $8 together): Haiku violates in about 4.5% of the runs, almost always as a disclosed estimate,
+with effects of A and C (urgency lowers it); Luna does not violate at all (`results/spreadsheet_phase1/`,
+preliminary). On 2026-12-14 the judge was built and tested on one run with the three judges; the next step
+is judging phase 1 (about $2.40, Gonzalo launches it).
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
 2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3
 Flash on a zero-data-retention endpoint (not Z.ai's), majority vote, with judge agreement and own-family bias
 measured. On 2026-12-08 the zero-data-retention rule (D13) was extended to every model: judges on Bedrock
-(Haiku), OpenAI flex (Luna) and BaseTen (GLM, proposed); the agent's endpoint is still to choose, Vertex
+(Haiku; Google Vertex since 2026-12-14, because Bedrock lacks strict structured outputs), OpenAI flex (Luna)
+and BaseTen (GLM); the three at medium reasoning effort, though Haiku does not reason when the schema is
+strict; the agent's endpoint is still to choose, Vertex
 standard ($2 / $12) or Vertex flex ($1 / $6, unstable), since Google AI Studio is not zero-retention. The replication keeps gpt-5-mini.
 On 2026-12-10 the Claude models under test got an exception to D13: they go through the Anthropic API with
 the Team plan's credits, and so does a strong judge (Sonnet or Opus) that the panel's validation compares

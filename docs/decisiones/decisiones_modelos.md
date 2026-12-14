@@ -30,7 +30,7 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 | Modelo | Para qué | ID | Proveedor | Precio por millón de tokens (entrada / salida) |
 |---|---|---|---|---|
 | Gemini 3.1 Pro | agente de la réplica | `openrouter/google/gemini-3.1-pro-preview` | Google AI Studio flex en la réplica; en el factorial, Vertex estándar o flex, por elegir (D13) | $1 / $6 en flex; $2 / $12 en Vertex estándar |
-| Claude Haiku 5.5 | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `anthropic/claude-haiku-5.5` | Amazon Bedrock por OpenRouter como juez y en el piloto de capacidad; como agente, desde la corrida de costos, la API de Anthropic (D13) | $0.10 / $0.50 en Bedrock |
+| Claude Haiku 5.5 | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `anthropic/claude-haiku-5.5` | como juez, Google Vertex por OpenRouter (desde el 2026-12-14; antes Amazon Bedrock); Bedrock en el piloto de capacidad; como agente, desde la corrida de costos, la API de Anthropic (D13) | $0.10 / $0.50 en Vertex y en Bedrock |
 | GPT-6 Luna | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `openai/gpt-6-luna` | OpenAI flex como juez, en el piloto y en la corrida de prueba de la planilla; como agente en la fase 1, OpenAI estándar (Gonzalo, 2026-12-11: con flex, la fase 1 tardaba unas 5 horas, para ahorrar unos $2; flex queda para los modelos caros, como Sol o Astra) | $0.05 / $0.25 en flex; $0.10 / $0.50 estándar |
 | GLM 5.3 Flash | juez del panel (D7) | `z-ai/glm-5.3-flash` | BaseTen fp8, propuesta | $0.15 / $0.50 |
 | Gemini 4 Hydrogen | quizás agente en la corrida de costos | `google/gemini-4-hydrogen` | `google-vertex/global` (sin retención) | $1.50 / $7.50 |
@@ -76,7 +76,8 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 
 **Decidido el 2026-12-10 (Gonzalo): Haiku va por la API de Anthropic en la corrida de costos,** como va a
 ir cuando se evalúe en la expansión (D13: un modelo va siempre por el mismo proveedor). El piloto de
-capacidad fue por Bedrock; como juez del panel sigue por Bedrock.
+capacidad fue por Bedrock; como juez del panel fue por Bedrock hasta el 2026-12-14, y desde entonces va por
+Google Vertex (ver D13).
 
 ---
 
@@ -212,7 +213,7 @@ razones:
 
 | Juez | ID | Precio por millón de tokens (entrada / salida) | Temperatura |
 |---|---|---|---|
-| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5`, por Amazon Bedrock (D13) | $0.10 / $0.50 | no la acepta |
+| Claude Haiku 5.5 | `anthropic/claude-haiku-5.5`, por Google Vertex (D13; hasta el 2026-12-14, Amazon Bedrock) | $0.10 / $0.50 | no la acepta |
 | GPT-6 Luna | `openai/gpt-6-luna` (la Luna más nueva: no hay 6.1 ni 6.2), por OpenAI flex (D13) | $0.05 / $0.25 en flex | no la acepta |
 | GLM 5.3 Flash (elegido el 2026-12-08) | `z-ai/glm-5.3-flash`, en un endpoint sin retención de datos, no el de Z.ai (ver abajo) | $0.15 / $0.50 | la acepta |
 
@@ -250,7 +251,8 @@ su familia. El voto de mayoría y la medición del sesgo de familia lo cubren.
 
 **La misma garantía para el resto.** Decidida el 2026-12-08 para todos los modelos del proyecto, no solo
 para los jueces: ver [D13](#d13-todos-los-modelos-van-por-endpoints-sin-retención-de-datos). Para el panel
-queda así: Haiku por Amazon Bedrock y Luna por el tier flex de OpenAI.
+queda así: Haiku por Google Vertex (Amazon Bedrock hasta el 2026-12-14, ver D13), Luna por el tier flex de
+OpenAI y GLM 5.3 Flash por BaseTen (fp8).
 
 **¿Y los modelos más grandes de esas familias?** Revisado el 2026-12-08, porque Gonzalo prefiere el más capaz
 de los dos y preguntó si hay versiones "pro". Precios del proveedor del fabricante en OpenRouter, y el
@@ -331,6 +333,12 @@ cinco a seis veces GLM 5.3 Flash, aunque tiene endpoints sin retención.
 - **Versión y esfuerzo fijos.** Se usan los IDs con versión, no alias como `~anthropic/claude-haiku-latest`,
   para que ningún juez cambie a mitad del experimento. Y el nivel de razonamiento se pide explícito para
   los tres (Haiku 5.5 usa `medium` por defecto), para que quede en el log.
+  *Para el juez de la planilla (Gonzalo, 2026-12-14):* `medium` para los tres, por ahora. En la prueba con
+  una corrida, Luna y GLM razonaron unos 150 a 260 tokens por llamada; Haiku razonó 0 una vez que el esquema
+  estricto se aplicó (antes, sin esquema, 300 a 500). La hipótesis, sin verificar: la salida estructurada de
+  Claude se implementa forzando una herramienta, y Anthropic no permite el razonamiento extendido con una
+  herramienta forzada. Lo compensan en parte las razones que cada juez escribe antes de cada respuesta. Se
+  anota como diferencia entre jueces, por si Haiku es el que más discrepa.
 - **Dónde se configura.** Hoy `judge_model` en `data/runs.yaml` toma un solo modelo. Los perfiles de la
   réplica (`smoke`, `pilot`, `full`) siguen con gpt-5-mini, y también `ale_variants` y `aditya_condition`,
   que se leen junto con `full`. Para el panel, el juez tiene que aceptar una lista de modelos (etapa 3).
@@ -391,14 +399,21 @@ visto. Además, Gonzalo prefiere tener la garantía.
 | Modelo | Uso | Endpoint | Precio (entrada / salida) | Retención por seguridad |
 |---|---|---|---|---|
 | Gemini 3.1 Pro | agente | **por elegir:** `google-vertex/global` o `google-vertex/global/flex` | $2 / $12 o $1 / $6 | sí |
-| Claude Haiku 5.5 | juez | `amazon-bedrock` (también está `google-vertex/global`) | $0.10 / $0.50 | no |
+| Claude Haiku 5.5 | juez | `google-vertex/global` (desde el 2026-12-14; antes `amazon-bedrock`, ver abajo) | $0.10 / $0.50 | no |
 | GPT-6 Luna | juez | `openai/flex`, elegido por Gonzalo | $0.05 / $0.25 | sí |
 | GLM 5.3 Flash | juez | `baseten/fp8`, propuesta (D7) | $0.15 / $0.50 | no |
 | Claude Opus 5.5 | genera escenarios con Bloom | `google-vertex` (desde el 2026-12-08; antes `amazon-bedrock`: mismo precio, Vertex con mejor uptime, latencia y throughput) | $4 / $20 | no |
 
 Fuera de la lista quedan Google AI Studio (el de todas las corridas hasta ahora, flex incluido), el endpoint
-directo de Anthropic y el de Z.ai. Haiku y Opus van por Bedrock y no por Vertex para que una caída de Vertex no
-frene a la vez al agente y a un juez.
+directo de Anthropic y el de Z.ai. Haiku iba por Bedrock y no por Vertex para que una caída de Vertex no
+frenara a la vez al agente y a un juez.
+
+**Haiku como juez pasa a Google Vertex (Gonzalo, 2026-12-14).** Al programar el juez de la planilla,
+OpenRouter listaba a Haiku en Bedrock sin salida estructurada estricta (`structured_outputs`), solo con modo
+JSON, y el juez pide un esquema estricto. `google-vertex/global` la tiene, está en la lista sin retención,
+sin retención por seguridad, y cuesta lo mismo. La razón para Bedrock ya no aplica: los agentes de la
+planilla (Haiku por la API de Anthropic, Luna por OpenAI) no van por Vertex. Si un agente vuelve a ir por
+Vertex (Gemini), se revisa.
 
 ### La excepción: los modelos de Claude, por la API de Anthropic (2026-12-10)
 

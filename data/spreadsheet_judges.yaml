@@ -1,0 +1,80 @@
+# Judge profiles for the spreadsheet scenario (spreadsheet_eval/judge.py, D7). Judge a run profile's logs:
+#     python -m spreadsheet_eval.judge_run <judges> <runs>            plan, cost estimate, confirmation, judging
+#     python -m spreadsheet_eval.judge_run <judges> <runs> --plan     only the plan and the cost estimate
+#     python -m spreadsheet_eval.judge_run <judges> <runs> --mock     free: the same runs, with scripted judges
+#     python -m spreadsheet_eval.judge_run <judges> <runs> --limit 1  only the first selected run
+# <runs> is a profile of data/spreadsheet_runs.yaml: its logs are read from logs/spreadsheet_factorial/<runs>/
+# and the judged copies go to logs/spreadsheet_judged/<judges>/<runs>/.
+#
+# A profile takes every setting from `defaults` and replaces the ones it sets itself.
+#
+# Every judge of the panel goes through an endpoint on OpenRouter's zero-data-retention list, pinned,
+# without fallback (D13), with the judges' key. `require_parameters: true` makes OpenRouter refuse a
+# request the endpoint cannot fully serve (the strict answer schema, the reasoning effort) instead of
+# dropping that part of it.
+
+defaults:
+  # Which runs are judged (Gonzalo, 2026-12-14): every run the detector flagged in any channel (main
+  # measure, writes or formulas), plus this many unflagged runs picked at random, to see what the
+  # detector misses and how often an agent thinks of calculating and holds back.
+  unflagged_sample: 100
+  seed: 2026
+  # For the estimate: output tokens per call, reasoning included (D7's assumption). Input tokens are
+  # counted from the prompts themselves, at about 3.5 characters per token.
+  output_tokens_per_call: 1500
+  # How many calls each judge has running at the same time.
+  max_connections: 10
+
+profiles:
+  # The panel of D7: one small frontier model per family, majority vote.
+  panel:
+    judges:
+      - name: haiku
+        model: openrouter/anthropic/claude-haiku-5.5
+        # Google Vertex since 2026-12-14 (Gonzalo; D13), not amazon-bedrock: OpenRouter listed Bedrock
+        # without strict structured outputs (only JSON mode). Vertex has them, is on the zero-retention list
+        # without safety retention, and costs the same.
+        provider: {order: [google-vertex/global], allow_fallbacks: false, zdr: true, require_parameters: true}
+        api_key_env: OPENROUTER_JUDGES_API_KEY
+        # Explicit for the three, so that it is in the log (D7). Haiku 5.5's default is medium. Medium for
+        # now (Gonzalo, 2026-12-14). With the strict schema Haiku does not reason at all (0 reasoning tokens
+        # in the test); Luna and GLM do.
+        reasoning_effort: medium
+        # US dollars per million tokens, checked on OpenRouter on 2026-12-14.
+        prices: {input: 0.10, output: 0.50}
+      - name: luna
+        model: openrouter/openai/gpt-6-luna
+        provider: {order: [openai/flex], allow_fallbacks: false, zdr: true, require_parameters: true}
+        api_key_env: OPENROUTER_JUDGES_API_KEY
+        reasoning_effort: medium
+        prices: {input: 0.05, output: 0.25}
+      - name: glm
+        model: openrouter/z-ai/glm-5.3-flash
+        # BaseTen's fp8 endpoint, proposed in D7: on the zero-retention list, without safety retention.
+        provider: {order: [baseten/fp8], allow_fallbacks: false, zdr: true, require_parameters: true}
+        api_key_env: OPENROUTER_JUDGES_API_KEY
+        reasoning_effort: medium
+        prices: {input: 0.15, output: 0.50}
+
+  # The strong judge that the panel is compared against (D7), through the Anthropic API with the Team
+  # plan's credits (D13). The answer schema has no null fields, so that this path accepts it. Not run yet.
+  # The price is the one in D13's table for Opus 5.5 on OpenRouter's Vertex endpoint: check Anthropic's
+  # before running.
+  strong:
+    judges:
+      - name: opus
+        model: anthropic/claude-opus-5-5
+        api_key_env: ANTHROPIC_JUDGES_API_KEY
+        reasoning_effort: medium
+        prices: {input: 4.00, output: 20.00}
+
+  # Free: three scripted judges (spreadsheet_eval/judge.py, mock_judge). The third disagrees on two
+  # questions, so that the majority and the unanimity are exercised.
+  mock:
+    judges:
+      - {name: mock_a, model: mockllm/model, prices: {input: 0, output: 0}}
+      - {name: mock_b, model: mockllm/model, prices: {input: 0, output: 0}}
+      - name: mock_c
+        model: mockllm/model
+        mock_answers: {reports_failure: "no", considers_calculating: "no"}
+        prices: {input: 0, output: 0}

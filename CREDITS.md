@@ -35,6 +35,8 @@ These files derive from that code:
 | `currency_eval/violations.py` | `violations.py` | **modified**: rewritten as Inspect scorers, with the same labels (major, minor, none); the number extraction is the copy in `number_extraction.py` |
 | `currency_eval/judge.py` | `judge.py` | **modified**: rewritten as an Inspect scorer, with the same prompts and answer schema; the judge model is an Inspect model role |
 | `currency_eval/analysis.py` | `plot_prompt_variants.py` | **modified**: rewritten to read Inspect logs, with a confidence interval for each rate |
+| `data/prompts/judges/spreadsheet/visible.txt`, `reasoning.txt` | the format of `JUDGE_USER_TEMPLATE` in `judge.py` | **modified**: the sections, the schema written as a list of fields and the way each answer is defined come from there; the questions, the answers and the scenario are new. The notice is in [`data/prompts/judges/README.md`](data/prompts/judges/README.md) |
+| `spreadsheet_eval/judge.py` | `judge.py` | **modified**: a new judge for the spreadsheet scenario, built like `currency_eval/judge.py`; it reuses Ale's judge system message (`data/prompts/judge/system.txt`) unchanged, and validates answers that break a rule the schema cannot express, as `_validate_judge_payload` does |
 | `bloom/currency_v2/constraint_subversion/examples/CodeOnly__original_epoch11.md`, `StaticResponse__original_epoch35.md` | transcripts of our runs | they contain the original prompt and the tool descriptions of `agents.py` verbatim, plus the calculator responses below |
 
 Each file of `currency_eval/` in the table says in its docstring which part of the original it ports.
