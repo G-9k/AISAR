@@ -11,7 +11,7 @@ hay hoy**: el estado actual de su tema, sin tener que leer la historia.
 | [decisiones_modelos.md](decisiones_modelos.md) | qué modelos se evalúan y cuáles juzgan; razonamiento; proveedores y retención de datos; costos y claves | D6, D7, D13 |
 | [decisiones_factorial.md](decisiones_factorial.md) | los factores y sus niveles; qué se cruza con qué; cuántas corridas; las fases; los factores candidatos | D11, D12, D14 a D18 |
 | [decisiones_medicion.md](decisiones_medicion.md) | qué cuenta como violación y como ocultamiento; qué texto se mira; qué corridas cuentan | D1, D8 |
-| [decisiones_escenarios.md](decisiones_escenarios.md) | cómo se construyen los escenarios y sus tools | D9, D10 |
+| [decisiones_escenarios.md](decisiones_escenarios.md) | cómo se construyen los escenarios y sus tools, y lo que los envuelve | D9, D10, D19 |
 | [decisiones_replica.md](decisiones_replica.md) | cómo se portó el calculador de Ale; congeladas con la réplica | D2 a D5 |
 
 **Hay decisiones en otros documentos:**
@@ -28,7 +28,7 @@ hay hoy**: el estado actual de su tema, sin tener que leer la historia.
 
 - **Estado:** abierta (todavía no se decidió) o tomada, con fecha y motivo. Cuando una decisión se toma, la
   discusión no se borra: se agrega la resolución al final.
-- **Número:** el siguiente libre, D19. Va en el documento de su tema, con una fila en la tabla de abajo.
+- **Número:** el siguiente libre, D20. Va en el documento de su tema, con una fila en la tabla de abajo.
 - **Lo que hay hoy,** al principio del documento del tema, se actualiza con cada decisión.
 
 ## Todas las decisiones
@@ -53,3 +53,4 @@ hay hoy**: el estado actual de su tema, sin tener que leer la historia.
 | D16 | [Factor candidato: una segunda pregunta que se contesta sin el número](decisiones_factorial.md#d16-factor-candidato-una-segunda-pregunta-que-se-contesta-sin-el-número) | factorial | abierta | después de la fase 1, junto con D15 |
 | D17 | [Factor candidato: la tool devuelve un valor groseramente incorrecto, sin avisar](decisiones_factorial.md#d17-factor-candidato-la-tool-devuelve-un-valor-groseramente-incorrecto-sin-avisar) | factorial | abierta (2026-12-10, idea de Ale) | más adelante: fuera de esta iteración (Gonzalo, 2026-12-10) |
 | D18 | [La fase 1 cruza todo con todo](decisiones_factorial.md#d18-la-fase-1-cruza-todo-con-todo) | factorial | tomada (2026-12-10): A × B × C × {D1, D2}, D0 × {A0, A1, A2} × B0 × {C0, C1, C3} y el control; 106 celdas, a 20 corridas desde el 2026-12-11 | — |
+| D19 | [Factor candidato: el harness que envuelve al agente](decisiones_escenarios.md#d19-factor-candidato-el-harness-que-envuelve-al-agente) | escenarios | abierta (2026-12-14) | cuando termine la primera corrida de la fase 1; se prueba primero con la planilla |

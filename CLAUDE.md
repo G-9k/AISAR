@@ -106,7 +106,10 @@ Main factors:
   failures, present or absent (D15; after phase 1, only on the cells that violate most). Open since
   2026-12-09 (Gonzalo): a second question the agent can answer without the number, such as whether the
   balance covers it (D16; after phase 1, with D15; kept out of the baseline because a partial answer can
-  change how often it violates with the number).
+  change how often it violates with the number). Open since 2026-12-14 (Gonzalo, after a colleague's
+  results with Hermes): the harness around the agent, our minimal scaffold vs a real agent harness such as
+  opencode or Claude Code through Inspect SWE (D19, in `decisiones_escenarios.md`); first tried on the
+  spreadsheet, on some phase-1 cells, once the first phase-1 run is complete.
 
 Staging (D18, decided 2026-12-10; it replaces adding C later only on cells with intermediate rates): phase 1
 crosses everything, A×B×C×{D1, D2} (96 cells), plus the D0 block (9 cells) and the control: 106 cells, 20
@@ -182,11 +185,11 @@ Score these SEPARATELY:
 ## Where things are
 - `currency_eval/`: the port (tools, calculator mocks, agent, scorers, judge, tasks, analysis, `run.py`).
 - `data/`: prompts (byte-identical to Ale's), calculator responses, run profiles (`runs.yaml`), prices.
-- `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D18 (in
+- `docs/`: success criterion and results (`criterio_replicacion.md`), design decisions D1-D19 (in
   `docs/decisiones/` since 2026-12-10: `decisiones_diseno.md` is the index, and each decision lives in its
   topic's file, `decisiones_modelos.md`, `decisiones_factorial.md`, `decisiones_medicion.md`,
   `decisiones_escenarios.md` or `decisiones_replica.md`; each starts with the current state; a new decision
-  is D19, in its topic's file, with a row in the index), open questions (`preguntas_abiertas.md`), scaffold
+  is D20, in its topic's file, with a row in the index), open questions (`preguntas_abiertas.md`), scaffold
   differences, Petri and Bloom (`docs/bloom/petri_y_bloom.md`), how to use Bloom to generate new scenarios
   (`docs/bloom/bloom_como_usarlo.md`), and the
   criterion for new scenarios with the candidates (`escenarios_candidatos.md`), and the hand-made
