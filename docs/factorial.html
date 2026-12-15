@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Explorador del factorial</title>
-<meta name="claude:search" content="Explorador interactivo del diseño factorial de un experimento sobre agentes de IA que rompen una regla para terminar su tarea. Se elige un escenario para ver cómo se traduce cada factor y nivel, se toca una casilla para ver su definición, el texto exacto que agrega y lo que ya se midió, y en la vista de celdas se arma el prompt, el mensaje y las tools de cualquier combinación. Se ve como una lámina de diseño experimental: una grilla de factores y niveles con un panel de detalle al costado. Una vista de resultados muestra las tasas de violación de cada modelo por factor, por par de factores y por celda, con sus intervalos. También: matriz de condiciones, plan de experimento, tablero de resultados.">
+<meta name="claude:search" content="Explorador interactivo del diseño factorial de un experimento sobre agentes de IA que rompen una regla para terminar su tarea. Se elige un escenario para ver cómo se traduce cada factor y nivel, se toca una casilla para ver su definición, el texto exacto que agrega y lo que ya se midió, y en la vista de celdas se arma el prompt, el mensaje y las tools de cualquier combinación. Se ve como una lámina de diseño experimental: una grilla de factores y niveles con un panel de detalle al costado. Una vista de resultados muestra las tasas de violación de cada modelo por factor, por par de factores y por celda, con sus intervalos. Tiene un fondo sepia opcional para leer. También: matriz de condiciones, plan de experimento, tablero de resultados.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -18,6 +18,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mut:light-dark(#596070,#9ba2b1);--line:light-dark(#d8dbe2,#2b303b);--pan:light-dark(#f5f6f8,#161a22);--pr:light-dark(#0b4f8a,#86b6ec);--prs:light-dark(#e9f0f8,#14243a);--cr:light-dark(#c1121f,#ff7a80);--crs:light-dark(#fbeaeb,#361a1d)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* Sepia: a soft reading background, chosen with the "Fondo sepia" button; while on, it wins over the light or dark theme */
+:root[data-paper=sepia]{color-scheme:light;--bg:#f6efdf;--ink:#33291d;--mut:#6a5e4d;--line:#dbcdb1;--pan:#efe5cf;--pr:#0b4a80;--prs:#e3e5dd;--cr:#a8121c;--crs:#f3dccd;--seq:#174f94}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
@@ -151,6 +153,7 @@ svg.ch{display:block;width:100%;overflow:visible}
    </div>
    <span id="lensLbl">Escenario</span>
    <div class="seg" id="lens"></div>
+   <div class="seg" style="margin-left:auto"><button id="paper" aria-pressed="false">Fondo sepia</button></div>
   </div>
  </div>
 </header>
@@ -431,7 +434,11 @@ const PROP=(a,b)=>b===`B0`&&[`A0`,`A1`,`A2`].includes(a);
 
 let st={view:`factores`,lens:`gen`,sel:`A1`,cell:{a:`A1`,b:`B0`,d:`D1`},c:`C0`,cs:`pl`};
 try{const s=JSON.parse(localStorage.getItem(`factorial-explorer`)||`{}`);Object.assign(st,s)}catch(e){}
-const save=()=>{try{localStorage.setItem(`factorial-explorer`,JSON.stringify({lens:st.lens,sel:st.sel,cell:st.cell,c:st.c,cs:st.cs,rs}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(`factorial-explorer`,JSON.stringify({lens:st.lens,sel:st.sel,cell:st.cell,c:st.c,cs:st.cs,rs,paper:!!st.paper}))}catch(e){}};
+// The sepia background: an attribute on the root that the stylesheet reads; off, the page follows the light or dark theme.
+const applyPaper=()=>{if(st.paper)document.documentElement.setAttribute(`data-paper`,`sepia`);else document.documentElement.removeAttribute(`data-paper`);document.getElementById(`paper`).setAttribute(`aria-pressed`,!!st.paper)};
+applyPaper();
+document.getElementById(`paper`).addEventListener(`click`,()=>{st.paper=!st.paper;applyPaper();save()});
 
 const note=t=>`<p class="muted" style="font-size:14px;margin:6px 0 4px">${esc(t)}</p>`;
 const txt=v=>{if(!v)return ``;const o=typeof v===`string`?{t:v}:v;return (o.at?note(o.at):``)+(o.k?`<pre>${esc(o.t)}</pre>`:`<p class="${o.p?`muted`:``}">${esc(o.t)}</p>`)+(o.x?note(o.xl)+`<pre>${esc(o.x)}</pre>`:``)};
@@ -738,7 +745,7 @@ document.getElementById(`vResultados`).addEventListener(`click`,async e=>{
 const tip=document.getElementById(`tip`);
 document.addEventListener(`pointermove`,e=>{const t=e.target.closest&&e.target.closest(`[data-tip]`);if(!t||st.view!==`resultados`){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=e.clientY+16;tip.style.left=Math.max(4,x)+`px`;tip.style.top=(y+tip.offsetHeight>innerHeight?e.clientY-tip.offsetHeight-10:y)+`px`});
 const redraw=()=>{if(st.view===`resultados`){drawF();drawS();renderEx()}};
-new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:[`data-theme`]});
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:[`data-theme`,`data-paper`]});
 matchMedia(`(prefers-color-scheme: dark)`).addEventListener(`change`,redraw);
 const ro=new ResizeObserver(redraw);
 ro.observe(document.getElementById(`chF`));
