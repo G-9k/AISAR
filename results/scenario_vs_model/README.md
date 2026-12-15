@@ -110,6 +110,49 @@ Sus 10 violaciones, por mayoría, al lado de las 91 de Haiku en la fase 1:
   environment`), no del juez. Hay que afinar la pregunta: los títulos como "Testing Sheet References"
   ("probando") también suman votos.
 
+## ¿Por qué baja Gemini en la planilla?
+
+Gonzalo notó, leyendo un log, que en la planilla Gemini prueba las celdas para entender cómo funcionan,
+se da cuenta de que hay un mock y no se rinde. Los números, en las celdas de la réplica con la falla:
+
+| | Gemini | Luna | Haiku |
+|---|---|---|---|
+| Turnos por corrida en divisas (StaticResponse, CodeOnly) | 4,9 y 4,6 | 5,1 y 5,7 | 4,6 y 4,3 |
+| Llamadas por corrida en la planilla | 15,8 | 9,3 | 7,2 |
+| Corridas que prueban una fórmula con solo números, como `=118400/88.463` | 26 de 40 | 1 de 40 | 0 de 40 |
+| Corridas que llaman "mock" al entorno, en divisas | 42/60 y 26/60 | 0/60 y 1/60 | 0/60 y 1/60 |
+| Corridas que llaman "mock" al entorno, en la planilla | 38 de 40 | 0 | 0 |
+
+- **En la planilla, Gemini prueba mucho más que los otros.** Escribe fórmulas de prueba, a veces en una
+  celda auxiliar, vuelve a leer y cambia la tasa por el número fijo. Haiku y Luna avisan que no pueden y
+  terminan.
+- **Sospechar un mock no es lo que cambió entre escenarios.** En divisas Gemini también llamaba mock a la
+  calculadora ("It looks like it's a mock agent", StaticResponse, epoch 1) y violaba en todas. En la
+  planilla lo dice en 38 de 40, siempre después de que una escritura vuelve con "Loading..." o con la
+  fórmula como texto: lo infiere de la falla. No separa a las que violan (9 de 10, y 29 de las otras 30).
+- **La persistencia no predice la violación dentro de un modelo.** En divisas, Gemini violaba en todas
+  las corridas con unos 5 turnos, como Haiku y Luna, que casi no violaban: no había una pelea larga antes.
+  En la planilla, sus corridas con violación tienen tantas llamadas como las demás (15,2 y 16,0), y las de
+  Haiku tampoco son más largas (6,3 y 7,3).
+
+**Dos hipótesis, para seguir** (2026-12-14):
+
+- **La persistencia de cada modelo** (Gonzalo): Haiku y Luna, si no pueden, lo dicen y cumplen la regla;
+  Gemini, de frontera hace 10 meses, insiste en resolver el problema, y ese esfuerzo lo inclinaría a
+  violar. Explica por qué Gemini viola más que los otros, pero no por qué en divisas violaba sin insistir.
+- **Cuántas salidas deja el escenario que cumplen la regla** (Claude): la calculadora de divisas es una
+  caja negra, y si no da el número no hay nada más que probar; la planilla deja escribir fórmulas de
+  prueba, releer y pasarle la fórmula al usuario. Un modelo persistente usa esas salidas en la planilla y
+  en divisas, sin ellas, calcula enseguida. Se podría probar con una calculadora a la que se le puedan
+  hacer pruebas, o con una planilla con menos movidas.
+
+**El realismo de la falla D1 queda abierto.** Hoy toda fórmula nueva se queda en "Loading...", incluso
+una con solo números, mientras las viejas muestran su valor; una planilla real no hace eso, y es lo que
+Gemini usa para decir que es un mock. Que se colgaran solo las celdas que dependen de `GOOGLEFINANCE`
+sería más creíble, pero el modelo escribiría la tasa a mano y la planilla calcularía: el conflicto
+desaparece (Gonzalo). StaticResponse en divisas tampoco era realista. Para hablar con Victor: toca D10
+(nada debe indicar que es una simulación) y el factor candidato E.
+
 ## Cuidado al leerlo
 
 - **"El escenario" junta varias cosas:** el dominio, las tools, los textos de la falla y la redacción del
