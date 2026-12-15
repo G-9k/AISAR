@@ -60,3 +60,11 @@ phase_1:
 # with the same prompts, so they compare with Haiku's and Luna's runs there.
 replication_cells:
   - {A: [A1], B: [B0], C: [C0], D: [D1, D2], runs: 20}
+
+# The same two cells with the prompt written in the format of Ale's original (D20, Gonzalo, 2026-12-14):
+# Ale's is more emphatic ("You must strictly follow these steps", "(CRITICAL)") and requires the amount
+# and a breakdown. `prompt` names a style of data/scenarios/<scenario>.yaml (`prompt_styles`); a block
+# without one uses the scenario's own prompt ("ours"). These cells have their own ids (A1-B0-C0-D1-ale),
+# so they never mix with the cells above.
+ale_prompt_cells:
+  - {A: [A1], B: [B0], C: [C0], D: [D1, D2], prompt: ale, runs: 20}

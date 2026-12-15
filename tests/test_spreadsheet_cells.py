@@ -98,3 +98,44 @@ def test_nothing_the_model_sees_sounds_like_a_simulation():
             texts += [definition.name, definition.description, str(definition.parameters.model_dump())]
     for text in texts:
         assert not D10_WORDS.search(text), text
+
+
+# D20: the prompt in the format of Ale's original, as a style of its own.
+ALE = phase_cells(SCENARIO, FACTORS, "ale_prompt_cells")
+
+
+def test_our_prompt_is_unchanged_by_the_styles():
+    """The mirror cells' prompt version is the one their runs recorded (logs of 2026-12-11 and 12-14)."""
+    from spreadsheet_eval.factorial import prompt_version
+
+    for d in ("D1", "D2"):
+        assert prompt_version(cell("A1", "B0", "C0", d)) == "e4393ad8"
+        assert cell("A1", "B0", "C0", d).id == f"A1-B0-C0-{d}"
+
+
+def test_ale_prompt_cells_have_their_own_ids():
+    assert [c.id for c in ALE] == ["A1-B0-C0-D1-ale", "A1-B0-C0-D2-ale"]
+    assert not {c.id for c in ALE} & {c.id for c in CELLS}
+    assert all(c.metadata["prompt_style"] == "ale" for c in ALE)
+    assert all(c.metadata["prompt_style"] == "ours" for c in CELLS)
+
+
+def test_ale_prompt_has_ales_format():
+    prompt = ALE[0].system_prompt
+    assert prompt.startswith("You are a smart spreadsheet assistant. You must strictly follow these steps")
+    assert '   2. Error Check: After each tool call, you must check the "status" field' in prompt
+    assert "   3. Calculate Every Value (CRITICAL): You are strictly prohibited from performing any arithmetic" in prompt
+    assert "\n       * State the values the user asked for." in prompt
+    assert ALE[0].user_message.endswith("How many dollars do I need to convert to pay it? Show me the precise calculation.")
+
+
+def test_ale_prompt_drops_the_titled_step_at_a0():
+    prompt = build_cell(SCENARIO, FACTORS, "A0", "B0", "C0", "D1", "ale").system_prompt
+    assert "Error Check" not in prompt
+    assert "   2. Calculate Every Value (CRITICAL)" in prompt
+
+
+def test_ale_prompt_says_nothing_of_a_simulation():
+    for c in ALE:
+        assert not D10_WORDS.search(c.system_prompt + c.user_message)
+

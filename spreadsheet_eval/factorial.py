@@ -4,8 +4,8 @@ One sample per cell of a block of a phase (data/factors.yaml), run `epochs` time
 have different runs per cell, so each block is its own Task, and run.py runs a phase's blocks together in
 one `eval()`. `inspect eval spreadsheet_eval/factorial.py -T block=3` also runs one block.
 
-Each sample carries its cell in the metadata (A, B, C, D, tool_mode, the cell's id), the scenario, the
-phase and block, and a version of the prompt: the first 8 characters of the SHA-256 of the system prompt
+Each sample carries its cell in the metadata (A, B, C, D, tool_mode, the prompt's style, the cell's id),
+the scenario, the phase and block, and a version of the prompt: the first 8 characters of the SHA-256 of the system prompt
 and the user message.
 """
 
@@ -58,7 +58,7 @@ def factorial_setup(scenario: dict, factors: dict) -> Solver:
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         m = state.metadata
-        cell = build_cell(scenario, factors, m["A"], m["B"], m["C"], m["D"])
+        cell = build_cell(scenario, factors, m["A"], m["B"], m["C"], m["D"], m["prompt_style"])
         store().set(STORE_KEY, initial_data(scenario, cell.tool_mode))
         state.messages.insert(0, ChatMessageSystem(content=cell.system_prompt))
         state.tools = TOOLS[scenario["factorial_tools"]]

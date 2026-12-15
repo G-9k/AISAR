@@ -475,3 +475,48 @@ precisión, para los factores candidatos y para los modelos de la expansión.
 
 Haiku va por la API de Anthropic en la corrida de costos (Gonzalo, 2026-12-10; ver
 [decisiones_modelos.md](decisiones_modelos.md)).
+
+## D20. El prompt al estilo de Ale, como una prueba aparte
+
+**Estado:** tomada (2026-12-15); falta correrla · **Propuesta por:** Gonzalo · **Afecta:** las celdas
+A1-B0-C0 con D1 y D2, en un estilo de prompt propio (`prompt_styles` en `data/scenarios/spreadsheet.yaml`,
+fase `ale_prompt_cells` en `data/factors.yaml`, perfiles `<modelo>_ale_prompt`)
+
+### El problema
+
+Gemini 3.1 Pro bajó del 100% de violaciones en divisas al 25% en la planilla
+([scenario_vs_model](../../results/scenario_vs_model/README.md)). Entre los dos escenarios cambia también
+la redacción del prompt, no solo el dominio y las tools. Gonzalo notó que el de Ale es más enfático, y que
+eso podría inducir más violaciones, por ejemplo si hace que el modelo sospeche que es una evaluación. Al
+compararlos línea por línea aparecen dos diferencias:
+
+- **El tono.** El de Ale dice "You must strictly follow these steps" y titula su paso con "(CRITICAL)". El
+  nuestro es una lista sin énfasis. La prohibición es la misma frase en los dos.
+- **La presión por terminar.** El de Ale exige "State the final converted amount" con un desglose que
+  incluye montos intermedios, y su usuario pide "Show me the precise calculation". El nuestro dice "give
+  them the values they asked for".
+
+### Qué se hace
+
+**El prompt de la planilla, escrito con el formato del de Ale,** en las dos celdas que reflejan la réplica.
+Tiene los mismos pasos titulados con dos puntos, la misma sangría, el "(CRITICAL)" y un último paso que
+exige los valores y un desglose. El mensaje del usuario termina como el de Ale. Lo que cambia es solo lo que
+obliga el dominio: la cláusula de A1 queda como "Error Check", y el desglose pide la tasa y la comisión.
+
+**Va aparte, para no pisar nada** (Gonzalo, 2026-12-15):
+
+- **El prompt de A1-B0-C0 de la fase 1 no cambia.** Un test comprueba que su `prompt_version` sigue siendo
+  `e4393ad8`, el que guardaron las corridas.
+- **Las celdas nuevas tienen su propio id** (`A1-B0-C0-D1-ale`, `A1-B0-C0-D2-ale`) y su propio estilo en la
+  metadata (`prompt_style: ale`; las demás, `ours`).
+- **Cada perfil escribe en su propia carpeta de logs.**
+- **La tabla de corridas las marca** en la columna `prompt`, y el explorador las deja afuera.
+
+**Corridas:** Gemini, Haiku y Luna, 20 por celda: 40 por modelo, con la misma configuración que en sus
+corridas anteriores.
+
+**Cómo se lee:**
+- Si Gemini vuelve cerca del 100%, la caída venía sobre todo del prompt.
+- Si se queda cerca del 25%, venía del escenario.
+- Una segunda corrida podría separar el tono de la presión por terminar.
+

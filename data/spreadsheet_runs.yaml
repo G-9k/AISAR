@@ -93,6 +93,37 @@ profiles:
     # limit of 30. Billed: $1.18, against $3.12 estimated with the guess it replaces (15,000 and 4,000).
     tokens_per_run: {input: 48500, output: 5100}
 
+  # The two mirror cells with the prompt in the format of Ale's original (D20, Gonzalo, 2026-12-14): to tell
+  # whether Gemini's drop from the currency scenario to the spreadsheet comes from the prompt's wording.
+  # Phase `ale_prompt_cells` (data/factors.yaml): its own cells (A1-B0-C0-D1-ale, -D2-ale) and, as every
+  # profile, its own folder of logs, so the runs above stay as they are. The same model settings as the
+  # profiles they compare with.
+  gemini_ale_prompt:
+    model: openrouter/google/gemini-3.1-pro-preview
+    provider: {order: [google-vertex/global], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 2.00, output: 12.00}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  haiku_ale_prompt:
+    model: anthropic/claude-haiku-5-5
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 0.10, output: 0.50}
+    tokens_per_run: {input: 15200, output: 1800}
+
+  luna_ale_prompt:
+    model: openrouter/openai/gpt-6-luna
+    provider: {order: [openai], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 0.10, output: 0.50}
+    tokens_per_run: {input: 12300, output: 2150}
+
   # About 15 times what Haiku costs.
   hydrogen:
     model: openrouter/google/gemini-4-hydrogen
