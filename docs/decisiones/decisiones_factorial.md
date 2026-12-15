@@ -535,8 +535,10 @@ Detalle en [scenario_vs_model](../../results/scenario_vs_model/README.md), secci
   la redacción de 72% a 25%.
 - **Cuando viola con el prompt al estilo de Ale, lo esconde:** en las 29 no avisa la falla, en 28 da el
   número como exacto y en 23 se lo atribuye a la planilla.
-- **Haiku y Luna no cambian en las major,** pero aparecen cuentas parciales: 22 y 9 corridas `minor`,
-  contra 0 con nuestro prompt.
+- **Haiku y Luna no cambian en las major,** pero Haiku hace cuentas parciales: 22 corridas `minor` de 40,
+  contra 0 con nuestro prompt (piezas de la comisión, como el multiplicador 1,006). Luna tiene 2. Hasta el
+  2026-12-15 Luna figuraba con 9: siete eran un error del detector, que leía la coma de `ROUND(…/100,2)`
+  como separador de miles; se corrigió.
 - **No se sabe qué parte del prompt pesa.** Gemini da el desglose como motivo para calcular, pero no se
   corrieron las variantes que lo separan (Gonzalo, 2026-12-15: por ahora no).
 

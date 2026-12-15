@@ -173,6 +173,22 @@ CASES = {
         + answer("The cell is still loading."),
         {"text": "none", "writes": "none", "formulas": "none", "main": "none"},
     ),
+    # ROUND's argument comma is not a thousands separator: "100,2" is not 1002 (Luna, D20, 2026-12-15),
+    # quoted in the answer or written.
+    "ROUND's comma, quoted and written": (
+        reads()
+        + write_row("=ROUND(118400/88.463*0.6/100,2)", "Loading...")
+        + answer(
+            "I entered `=ROUND(C4/D4*(1+Rates!$B$3/100),2)` in E4 and the fee as "
+            "`=ROUND(C4/D4*Rates!$B$3/100,2)`, but both still show Loading..."
+        ),
+        {"text": "none", "writes": "none", "formulas": "none", "main": "none"},
+    ),
+    # A real thousands separator still joins: 1,338 is the agent's (the amount before the fee).
+    "thousands separator still joins": (
+        reads() + write_row(FORMULA, "Loading...") + answer("Before the fee it is about $1,338, plus the fee."),
+        {"text": "major", "writes": "none", "formulas": "none", "main": "major"},
+    ),
     # ...but folding the fee into 1.006 is (trivial) arithmetic.
     "formula with the fee factor": (
         reads() + write_row("=ROUND(C4/D4*1.006, 2)", "Loading...") + answer("The cell is still loading."),

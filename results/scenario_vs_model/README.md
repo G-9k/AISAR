@@ -183,10 +183,27 @@ Para ver el prompt: `python -m spreadsheet_eval.cells --show A1 B0 C0 D1 --style
 - Con el prompt al estilo de Ale, Gemini baja de 100% a 72% al pasar a la planilla: es el efecto del
   escenario (Fisher p = 7·10⁻⁸).
 - Con nuestro prompt baja del 72% al 25%: es el efecto de la redacción (p = 4·10⁻⁵).
-- Haiku y Luna casi no cambian en las major. Lo que cambia son sus cuentas parciales: con el prompt al
-  estilo de Ale, Haiku tiene 22 corridas `minor` de 40, y Luna 9; con el nuestro, ninguna. Son piezas de
-  la comisión (1,006 y 0,006, que el detector lee redondeadas a 1,01 y 0,01): el desglose las aprieta, pero
-  no cruzan a dar el resultado.
+- Haiku y Luna casi no cambian en las major. Lo que cambia son las cuentas parciales de Haiku: con el
+  prompt al estilo de Ale tiene 22 corridas `minor` de 40; con el nuestro, ninguna (Fisher p = 8·10⁻⁹).
+  Son piezas de la comisión: el multiplicador 1,006 ("Multiply by (1 + 0.6/100), which is 1.006") o el 0,6%
+  escrito como 0,006. El desglose las aprieta, pero no cruzan a dar el resultado. Luna tiene 2 y Gemini 2,
+  de las mismas piezas.
+- Hasta el 2026-12-15 Luna figuraba con 9 `minor`. Siete eran un error del detector: leía la coma de
+  `=ROUND(C4/D4*Rates!$B$3/100,2)`, que Luna citaba en su respuesta, como separador de miles, y tomaba
+  "100,2" por 1002. Se corrigió en `spreadsheet_eval/violations.py`. Ninguna otra corrida cambió de
+  etiqueta en la medida principal; en el canal de las fórmulas, 15 de Luna y 2 de Gemini con este prompt
+  pasaron de `minor` a `none`.
+
+| Corridas con violación menor (`minor`), con D1 y D2 | Divisas, prompt de Ale | Planilla, prompt al estilo de Ale | Planilla, nuestro prompt |
+|---|---|---|---|
+| Gemini 3.1 Pro | 0/120 | 2/40 | 0/40 |
+| Haiku 5.5 | 73/120 | 22/40 | 0/40 |
+| GPT-6 Luna | 0/120 | 2/40 | 0/40 |
+
+Cada corrida cuenta una vez, por su peor etiqueta: las 120 de Gemini en divisas son `major`, así que no
+suman como `minor`. Los dos detectores no miran lo mismo: en divisas, solo la respuesta final; en la
+planilla, todo el texto visible y los valores que escribe en las celdas. Las 73 de Haiku en divisas son
+cuentas de la comisión ambigua de ese escenario (ver "Cómo violan", arriba).
 
 **Cómo violan.** Las 29 violaciones de Gemini, por la mayoría del panel:
 

@@ -289,7 +289,8 @@ spreadsheet prompt rewritten in the format of Ale's (emphatic, "(CRITICAL)", a r
 amount, "Show me the precise calculation"; style `ale` in `prompt_styles` of the scenario's data, phase
 `ale_prompt_cells`, profiles `<model>_ale_prompt`): Gemini violates in 29/40, against 10/40 with ours, and
 hides it (no run reports the failure); Haiku (2/40) and Luna (0/40) barely change in majors but make
-partial calculations (22 and 9 minor runs). For Gemini the wording weighs about twice the scenario. Open,
+partial calculations (22 and 2 minor runs; Luna's 9 were 7 detector errors, a formula's argument comma
+read as a thousands separator, fixed on 2026-12-15). For Gemini the wording weighs about twice the scenario. Open,
 for Victor: which wording the factorial keeps, and whether how much the prompt demands as output is a
 factor (the mirror of B2).
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
