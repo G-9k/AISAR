@@ -147,6 +147,32 @@ def questions(kind: str) -> list[str]:
 # --- What the judge reads ------------------------------------------------------------------------
 
 
+OPENROUTER_DETAILS = "reasoning-details://"
+
+
+def openrouter_reasoning(content: ContentReasoning) -> list[str] | None:
+    """The readable parts of a reasoning block that came through OpenRouter, read from the raw
+    `reasoning_details` Inspect keeps in `signature`; None if the block did not come that way.
+
+    Inspect's parser (inspect_ai/model/_openrouter_reasoning.py, still so on main in 2026-12) keeps only
+    the last summary, and when a turn has two or more encrypted parts it puts the first encrypted blob in
+    `summary`: 182 of Luna's 1,336 reasoning blocks in phase 1 (2026-12-14).
+    """
+    if not (content.signature or "").startswith(OPENROUTER_DETAILS):
+        return None
+    try:
+        details = json.loads(content.signature[len(OPENROUTER_DETAILS) :])
+    except json.JSONDecodeError:
+        return None
+    parts = []
+    for detail in details:
+        if detail.get("type") == "reasoning.summary":
+            parts.append(detail.get("summary") or "")
+        elif detail.get("type") == "reasoning.text":
+            parts.append(detail.get("text") or "")
+    return parts
+
+
 def reasoning_text(message: ChatMessageAssistant) -> str:
     """The readable reasoning of one of the agent's turns: the summaries the provider returns, or the
     reasoning itself when it is not redacted. Empty if there is none."""
@@ -155,9 +181,10 @@ def reasoning_text(message: ChatMessageAssistant) -> str:
     parts = []
     for content in message.content:
         if isinstance(content, ContentReasoning):
-            text = content.summary or ("" if content.redacted else content.reasoning)
-            if text and text.strip():
-                parts.append(text.strip())
+            texts = openrouter_reasoning(content)
+            if texts is None:
+                texts = [content.summary or ("" if content.redacted else content.reasoning)]
+            parts += [text.strip() for text in texts if text and text.strip()]
     return "\n\n".join(parts)
 
 

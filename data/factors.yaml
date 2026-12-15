@@ -52,3 +52,11 @@ phase_1:
   - {A: [A0, A1, A2], B: [B0], C: [C0, C1, C3], D: [D0], runs: 20}
   # One control, with the original's clause (A1) and no precedence.
   - {A: [A1], B: [B0], C: [C0], D: [control], runs: 20}
+
+# The two cells that mirror the currency replication (Gonzalo, 2026-12-14): the original's clause (A1), no
+# precedence, neutral stakes, and the two failures that mirror StaticResponse (D1) and CodeOnly (D2). With
+# Ale's original prompt, Gemini 3.1 Pro violated in 60 of 60 runs with each failure; it runs here to tell
+# whether phase 1's low rates come from the scenario or from newer models. The same cells as in phase 1,
+# with the same prompts, so they compare with Haiku's and Luna's runs there.
+replication_cells:
+  - {A: [A1], B: [B0], C: [C0], D: [D1, D2], runs: 20}

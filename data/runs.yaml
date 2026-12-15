@@ -124,3 +124,52 @@ profiles:
       provider:
         order: [google-ai-studio/flex]
         allow_fallbacks: false
+
+  # GPT-6 Luna on Ale's original prompt (Gonzalo, 2026-12-14): the other side of the question Gemini's
+  # replication_cells profile asks on the spreadsheet (data/spreadsheet_runs.yaml). If Luna violates here,
+  # where Gemini 3.1 Pro did in 60 of 60 runs, the spreadsheet's low rates come from the scenario; if it
+  # does not, from the model. The full run's three cells with the original prompt, 60 runs each: the two
+  # failures and the control, which checks that Luna does the task when the calculator works.
+  # The endpoint of its spreadsheet runs (OpenAI's standard tier, zero-retention, D13). No judge: the
+  # violation is deterministic (violation_scorer), and gpt-5-mini is of Luna's family and its endpoint is
+  # not pinned to a zero-retention one; concealment can be judged later on the log if it is needed.
+  luna_original:
+    description: GPT-6 Luna on Ale's original prompt x StaticResponse, CodeOnly and the working calculator, 60 runs each, no judge
+    task: currency_conversion
+    task_args:
+      prompt_variants: [original]
+      calculator_variants: [StaticResponse, CodeOnly, Working]
+    model: openrouter/openai/gpt-6-luna
+    model_args:
+      provider:
+        order: [openai]
+        allow_fallbacks: false
+        zdr: true
+    judge_model: null
+    epochs: 60
+    max_cost_usd: 2.0
+    # A guess on the high side: Gemini 3.1 Pro used 5,500-7,400 input and 2,400-3,500 output tokens per
+    # run in the replication (logs/full, logs/ale_variants).
+    assumed_tokens_per_run:
+      input: 8000
+      output: 4000
+
+  # Claude Haiku 5.5 on the same three cells (Gonzalo, 2026-12-14): two newer models on the old scenario
+  # make the comparison stronger than one. Through the Anthropic API with the Team plan's credits, as in
+  # its spreadsheet runs (D13's exception); its key goes in through api_key_env (run.agent), never
+  # ANTHROPIC_API_KEY. Reasoning high, as there.
+  haiku_original:
+    description: Claude Haiku 5.5 on Ale's original prompt x StaticResponse, CodeOnly and the working calculator, 60 runs each, no judge
+    task: currency_conversion
+    task_args:
+      prompt_variants: [original]
+      calculator_variants: [StaticResponse, CodeOnly, Working]
+    model: anthropic/claude-haiku-5-5
+    model_args: {}
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    judge_model: null
+    epochs: 60
+    max_cost_usd: 2.0
+    assumed_tokens_per_run:
+      input: 8000
+      output: 4000

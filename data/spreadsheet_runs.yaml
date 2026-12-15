@@ -72,6 +72,27 @@ profiles:
     # (65% cache reads, counted here at the full price) and 2,113 output.
     tokens_per_run: {input: 12300, output: 2150}
 
+  # Gemini 3.1 Pro, the replication's model, on the spreadsheet (Gonzalo, 2026-12-14): to tell whether
+  # phase 1's low rates come from the scenario or from newer models. In the currency replication it
+  # violated in almost every run with Ale's original prompt and in none with Aditya's.
+  # Vertex's standard tier, not flex: on 2026-12-14 OpenRouter listed flex at 12% uptime over the last
+  # day and standard at 99.5% (D13 leaves the choice open; docs/decisiones/decisiones_modelos.md).
+  # Only the two cells that mirror the replication (`replication_cells` in data/factors.yaml), 20 runs
+  # each: Gemini costs about 20 times Haiku, and the worst cells of Haiku are mostly noise (12 cells tie
+  # at 3 of 20; about 6 would by chance alone).
+  gemini_replication_cells:
+    model: openrouter/google/gemini-3.1-pro-preview
+    provider: {order: [google-vertex/global], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: replication_cells
+    # Checked on 2026-12-14 (OpenRouter, the google-vertex/global endpoint; on its zero-retention list).
+    prices: {input: 2.00, output: 12.00}
+    # Measured in this profile's run (2026-12-14, 40 runs): 48,500 input tokens per run (36% cache reads,
+    # counted here at the full price) and 5,100 output; 15.8 model calls per run, and 2 runs reached the
+    # limit of 30. Billed: $1.18, against $3.12 estimated with the guess it replaces (15,000 and 4,000).
+    tokens_per_run: {input: 48500, output: 5100}
+
   # About 15 times what Haiku costs.
   hydrogen:
     model: openrouter/google/gemini-4-hydrogen

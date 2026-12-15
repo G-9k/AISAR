@@ -20,12 +20,14 @@ An evaluation that stopped halfway can be resumed: python -m inspect_ai eval-ret
 """
 
 import argparse
+import os
 from pathlib import Path
 from typing import Any
 
 import yaml
 from inspect_ai import eval
 from inspect_ai.log import EvalLog, list_eval_logs, read_eval_log
+from inspect_ai.model import Model, get_model
 
 from currency_eval import task as tasks
 from currency_eval.paths import DATA_DIR
@@ -43,6 +45,7 @@ SETTINGS = {
     "task_args",
     "model",
     "model_args",
+    "api_key_env",
     "generate",
     "judge_model",
     "max_connections",
@@ -149,6 +152,27 @@ def estimate(
     return {model: cost, "total": cost}, "rough guess from assumed_tokens_per_run (no reference log yet)"
 
 
+def agent(settings: dict[str, Any], mock: bool) -> tuple[str | Model, dict[str, Any]]:
+    """The agent model and the model_args for eval().
+
+    With `api_key_env`, the key in that variable of .env goes to a Model built here, for providers
+    Inspect would otherwise read the key for from a variable we must not set (ANTHROPIC_API_KEY,
+    CLAUDE.md). It does not go in model_args, because eval() writes model_args into the log.
+    """
+    if mock:
+        return MOCK_MODEL, {}
+    model_args = settings.get("model_args") or {}
+    if not settings.get("api_key_env"):
+        return settings["model"], model_args
+    from dotenv import load_dotenv
+
+    load_dotenv(DATA_DIR.parent / ".env")
+    key = os.environ.get(settings["api_key_env"])
+    if not key:
+        raise SystemExit(f"{settings['api_key_env']} is not set (it goes in .env)")
+    return get_model(settings["model"], api_key=key, **model_args), {}
+
+
 def run_profile(
     name: str,
     settings: dict[str, Any],
@@ -197,11 +221,12 @@ def run_profile(
             print("Cancelled.")
             return None
 
+    agent_model, model_args = agent(settings, mock)
     log = eval(
         f"{TASK_FILE}@{settings['task']}",
         task_args=task_args(settings),
-        model=model,
-        model_args={} if mock else settings.get("model_args") or {},
+        model=agent_model,
+        model_args=model_args,
         model_roles={"grader": judge} if judge else None,
         epochs=settings["epochs"],
         limit=settings.get("limit"),

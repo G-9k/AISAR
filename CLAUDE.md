@@ -171,6 +171,9 @@ Score these SEPARATELY:
   2026-12-10): the Claude models under test and the strong judge go through the Anthropic API, paid with the
   Team plan's monthly API credits (30-day retention for safety, no training). Each model always uses the same
   provider. The panel's three judges stay on OpenRouter.
+- Subagents run on Sonnet with reasoning effort high by default (Gonzalo, 2026-12-14): pass
+  `model: "sonnet"` and `effort: "high"` when spawning one, unless he asks for another. `.claude/settings.json`
+  sets the same default (`CLAUDE_CODE_SUBAGENT_MODEL`, and Sonnet's effort in `modelSettings`).
 - Define the replication success criterion in writing BEFORE running it. If results don't match Aditya's,
   diagnose scaffold differences before scaling.
 - Gonzalo wrote the functions in `currency_eval/` while learning Inspect. Don't change their bodies or their
@@ -265,8 +268,16 @@ flex, which worked fine) it did not (`results/spreadsheet_pilot/`, with `analyze
 failure modes and factorial task were programmed, and phase 1 ran with Haiku 5.5 and GPT-6 Luna (2,120 runs
 each, about $8 together): Haiku violates in about 4.5% of the runs, almost always as a disclosed estimate,
 with effects of A and C (urgency lowers it); Luna does not violate at all (`results/spreadsheet_phase1/`,
-preliminary). On 2026-12-14 the judge was built and tested on one run with the three judges; the next step
-is judging phase 1 (about $2.40, Gonzalo launches it).
+preliminary). On 2026-12-14 the judge was built and phase 1 judged ($1.86): the judge agrees with the
+detector, Haiku's violations all disclose the failure and present the number as an estimate (a third deny
+calculating it), and Haiku's reasoning summaries never show the decision to give it. An Inspect bug hid
+part of Luna's reasoning summaries from the judges (OpenRouter reasoning details; `reasoning_text` now
+reads them from `signature`), and Luna was judged again. Scenario or model (2026-12-14,
+`results/scenario_vs_model/`): with Ale's original currency prompt, where Gemini 3.1 Pro violated in
+120/120, Haiku violates in 3/120 and Luna in 10/120 (profiles `haiku_original`, `luna_original` in
+`data/runs.yaml`); on the spreadsheet cells that mirror it (A1-B0-C0, D1 and D2; profile
+`gemini_replication_cells`), Gemini violates in 10/40, attributing its exact number to the spreadsheet.
+Both the model and the scenario matter.
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
 2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3

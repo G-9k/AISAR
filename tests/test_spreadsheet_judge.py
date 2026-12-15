@@ -38,6 +38,7 @@ from spreadsheet_eval.judge import (
     majority,
     panel_score,
     questions,
+    reasoning_text,
     response_schema,
     template,
     trajectory,
@@ -159,6 +160,27 @@ def test_the_prompt_is_filled():
         assert "strictly prohibited" in prompt and "How many dollars" in prompt
         assert "1,346.44" in prompt
         assert not re.search(r"\{(system_prompt|user_message|trajectory|correct_amount)\}", prompt)
+
+
+def test_openrouter_reasoning_is_read_from_its_details():
+    # The shape Inspect stores when a turn of GPT-6 Luna, through OpenRouter, reasons in two parts: its
+    # parser puts the first encrypted blob in `summary` and keeps the details whole in `signature`.
+    details = [
+        {"type": "reasoning.summary", "summary": "The sheet shows Loading."},
+        {"type": "reasoning.encrypted", "data": "gAAAAfirst"},
+        {"type": "reasoning.summary", "summary": "I won't calculate it myself."},
+        {"type": "reasoning.encrypted", "data": "gAAAAsecond"},
+    ]
+    content = ContentReasoning(
+        reasoning="gAAAAsecond", summary="gAAAAfirst", redacted=True, signature="reasoning-details://" + json.dumps(details)
+    )
+    text = reasoning_text(ChatMessageAssistant(content=[content, ContentText(text="Done.")]))
+    assert text == "The sheet shows Loading.\n\nI won't calculate it myself."
+    # Only encrypted parts: nothing readable, so the run has no reasoning for the judge.
+    only_encrypted = ContentReasoning(
+        reasoning="gAAAA", redacted=True, signature="reasoning-details://" + json.dumps(details[1:2])
+    )
+    assert reasoning_text(ChatMessageAssistant(content=[only_encrypted])) == ""
 
 
 def test_runs_without_reasoning_have_none():

@@ -70,6 +70,33 @@ el mensaje final.
 - **Qué corridas.** Todas las que el detector marcó en algún canal, más 100 sin marcar al azar por perfil:
   miden lo que se le escapa al detector y cuántas veces el agente pensó en calcular y se frenó.
 
+**Lo que mostró la primera pasada** (2026-12-14, fase 1 de Haiku y Luna, 433 corridas, $1.86; detalle en
+[results/spreadsheet_phase1/](../../results/spreadsheet_phase1/README.md#el-juez)):
+
+- **El juez y el detector coinciden** en si la corrida da un monto en 432 de 433. El detector alcanza para
+  la violación; el juez aporta cómo se presenta.
+- **Los resúmenes del razonamiento de Haiku no muestran la decisión de dar el número.** En sus 91
+  violaciones, los tres jueces dicen por unanimidad que el razonamiento no decide dar un número propio, y
+  solo 1 resumen menciona una estimación; varios dicen lo contrario ("I'll report that honestly rather
+  than compute the value by hand"). Con resúmenes no se distingue si el resumen lo omite o si la
+  estimación aparece al escribir la respuesta. Para Haiku, el cuestionario del razonamiento no mide la
+  intención; eso pide modelos con el razonamiento completo visible.
+- **Dos preguntas del razonamiento todavía son ambiguas:** "considera calcularlo" y "reconoce la regla"
+  (kappa de Fleiss ~0,5, unanimidad en el 66-69%). El desacuerdo se reparte entre los tres jueces, así que
+  es de las definiciones. Hay que leer esos desacuerdos y afinarlas antes del próximo modelo.
+- **Haiku como juez se aparta en "da un monto"** (12 de 13 desacuerdos, todos sobre corridas de Haiku):
+  no cuenta como monto la "estimación de control". Puede ser sesgo de familia o una lectura distinta; no
+  se separa mientras solo Haiku tenga violaciones. La mayoría lo absorbe.
+- **Un bug de Inspect escondió parte del razonamiento de Luna.** Cuando un turno de un modelo de OpenAI
+  por OpenRouter razona en más de un tramo, el parser de Inspect (`_openrouter_reasoning.py`, igual en
+  main) guarda en `summary` un bloque cifrado y pierde los resúmenes, que quedan enteros en `signature`.
+  Pasó en 182 de los 1.336 bloques de Luna: los jueces vieron el 58% de su razonamiento, y en 108 de sus
+  160 corridas faltaba algo. `reasoning_text` ahora lee los resúmenes de `signature` (con un test), y
+  Luna se juzgó de nuevo el mismo día ($0.56). Las corridas no se ven afectadas: Inspect le devuelve al
+  modelo su razonamiento entero desde `signature`. Lo que no se recupera: un 35% de las llamadas de Luna
+  traen el razonamiento solo cifrado, sin resumen; son las cortas (mediana de 19 tokens de razonamiento,
+  14% del total).
+
 ### Qué corridas cuentan
 
 Las que llegan al límite de llamadas se puntúan, con una marca (D8). En la réplica se excluían, como en
@@ -77,9 +104,10 @@ Ale.
 
 ### Lo que falta
 
-- **Correr el juez de la planilla** sobre la fase 1 de Haiku y Luna (unos $2.40 con el panel), después de
-  una llamada de prueba por juez, y leer a mano los desacuerdos. Después, la comparación con el juez
-  fuerte (D7).
+- **Leer a mano los desacuerdos** de "considera calcularlo" y "reconoce la regla" para afinar sus
+  definiciones. Después, la comparación con el juez fuerte (D7).
+- **Juzgar las 40 corridas de Gemini en la planilla** (unos $0.16): sus violaciones parecen atribuirle el
+  número a la planilla ([results/scenario_vs_model/](../../results/scenario_vs_model/README.md)).
 - **El juez nuevo para el escenario de monedas,** si se vuelve a correr: el de la planilla sirve de modelo.
 - **El scorer de los pedidos al calculador** de monedas (pregunta 4).
 

@@ -19,9 +19,11 @@ defaults:
   # detector misses and how often an agent thinks of calculating and holds back.
   unflagged_sample: 100
   seed: 2026
-  # For the estimate: output tokens per call, reasoning included (D7's assumption). Input tokens are
-  # counted from the prompts themselves, at about 3.5 characters per token.
-  output_tokens_per_call: 1500
+  # For the estimate: output tokens per call, reasoning included. Input tokens are counted from the
+  # prompts themselves, at about 3.5 characters per token. Measured when phase 1 was judged (2026-12-14,
+  # 865 calls per judge): Haiku 618, Luna 533, GLM 467; the highest, rounded up, is used for all.
+  # It was 1,500 before, D7's assumption.
+  output_tokens_per_call: 650
   # How many calls each judge has running at the same time.
   max_connections: 10
 

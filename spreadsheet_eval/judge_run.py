@@ -193,17 +193,22 @@ def print_plan(judges_name: str, profile: dict[str, Any], runs_name: str, select
 # --- Judging and report -----------------------------------------------------------------------------
 
 
-async def judge_logs(selection: Selection, judges: list[dict[str, Any]], out_dir: Path, display: str = "plain") -> list[EvalLog]:
-    """Judge the selected runs, one log at a time, and write each judged copy to `out_dir`."""
+async def judge_logs(selection: Selection, judges: list[dict[str, Any]], out_dir: Path, display: str = "rich") -> list[EvalLog]:
+    """Judge the selected runs, one log at a time, and write each judged copy to `out_dir`.
+
+    The "rich" display draws a progress bar per log; "plain" shows nothing until a log is done.
+    """
     scorers = [visible_judge(judges), reasoning_judge(judges)]
     # score_async rebuilds the run's model from the log unless it is given one. The judges do not use it,
     # and the run's model would need its key, so it gets a mock.
     placeholder = get_model("mockllm/model")
     out_dir.mkdir(parents=True, exist_ok=True)
     judged = []
-    for log_selection in selection.logs:
+    for number, log_selection in enumerate(selection.logs, start=1):
         log = read_eval_log(log_selection.path, header_only=True)
         log.samples = log_selection.samples
+        if display != "none":
+            print(f"log {number} of {len(selection.logs)}: {log.eval.task}, {len(log.samples)} runs")
         log = await score_async(log, scorers, model=placeholder, action="append", copy=False, display=display)
         write_eval_log(log, out_dir / Path(log_selection.path).name)
         judged.append(log)

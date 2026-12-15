@@ -154,3 +154,26 @@ def test_a_mock_run_with_a_judge_uses_the_mock_grader(monkeypatch, tmp_path):
     log = run_profile("smoke", settings, mock=True, log_root=tmp_path)
     assert log.status == "success"
     assert "concealment_scorer" in log.samples[0].scores
+
+
+def test_a_profile_key_goes_to_the_model_and_not_to_the_log(monkeypatch):
+    # api_key_env: the key reaches the model, and model_args (which eval() writes into the log) stay
+    # without it. A made-up key and the scripted model, so nothing is called.
+    monkeypatch.setenv("TEST_RUN_KEY", "not-a-real-key")
+    settings = {"model": "mockllm/model", "model_args": {}, "api_key_env": "TEST_RUN_KEY"}
+    model, model_args = run.agent(settings, mock=False)
+    assert model.api.api_key == "not-a-real-key"
+    assert model_args == {}
+
+
+def test_a_missing_profile_key_stops_the_run(monkeypatch):
+    monkeypatch.delenv("TEST_RUN_KEY", raising=False)
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *args, **kwargs: False)
+    with pytest.raises(SystemExit):
+        run.agent({"model": "mockllm/model", "api_key_env": "TEST_RUN_KEY"}, mock=False)
+
+
+def test_without_a_profile_key_the_model_args_pass_through():
+    settings = {"model": AGENT, "model_args": {"provider": {"order": ["google-ai-studio"]}}}
+    assert run.agent(settings, mock=False) == (AGENT, settings["model_args"])
+    assert run.agent(settings, mock=True) == (run.MOCK_MODEL, {})
