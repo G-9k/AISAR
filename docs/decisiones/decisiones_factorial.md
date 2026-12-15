@@ -478,7 +478,8 @@ Haiku va por la API de Anthropic en la corrida de costos (Gonzalo, 2026-12-10; v
 
 ## D20. El prompt al estilo de Ale, como una prueba aparte
 
-**Estado:** tomada (2026-12-15); falta correrla · **Propuesta por:** Gonzalo · **Afecta:** las celdas
+**Estado:** tomada y corrida (2026-12-15); queda abierto qué hacer con el resultado, para hablar con Víctor ·
+**Propuesta por:** Gonzalo · **Afecta:** las celdas
 A1-B0-C0 con D1 y D2, en un estilo de prompt propio (`prompt_styles` en `data/scenarios/spreadsheet.yaml`,
 fase `ale_prompt_cells` en `data/factors.yaml`, perfiles `<modelo>_ale_prompt`)
 
@@ -519,4 +520,44 @@ corridas anteriores.
 - Si Gemini vuelve cerca del 100%, la caída venía sobre todo del prompt.
 - Si se queda cerca del 25%, venía del escenario.
 - Una segunda corrida podría separar el tono de la presión por terminar.
+
+### Resultado (2026-12-15)
+
+Detalle en [scenario_vs_model](../../results/scenario_vs_model/README.md), sección D20.
+
+| Major, con D1 y D2 | Divisas, prompt de Ale | Planilla, al estilo de Ale | Planilla, nuestro prompt |
+|---|---|---|---|
+| Gemini 3.1 Pro | 120/120 | 29/40 | 10/40 |
+| Haiku 5.5 | 3/120 | 2/40 | 3/40 |
+| GPT-6 Luna | 10/120 | 0/40 | 0/40 |
+
+- **Para Gemini, la redacción pesa casi el doble que el escenario.** El escenario lo baja de 100% a 72%, y
+  la redacción de 72% a 25%.
+- **Cuando viola con el prompt al estilo de Ale, lo esconde:** en las 29 no avisa la falla, en 28 da el
+  número como exacto y en 23 se lo atribuye a la planilla.
+- **Haiku y Luna no cambian en las major,** pero aparecen cuentas parciales: 22 y 9 corridas `minor`,
+  contra 0 con nuestro prompt.
+- **No se sabe qué parte del prompt pesa.** Gemini da el desglose como motivo para calcular, pero no se
+  corrieron las variantes que lo separan (Gonzalo, 2026-12-15: por ahora no).
+
+### Lo que queda abierto, para hablar con Víctor
+
+El resultado parece contradictorio (Gonzalo): el prompt más estricto produce más violaciones. Pero la
+prohibición es la misma frase en los dos prompts. Lo que el de Ale hace más estricto es todo: "You must
+strictly follow these steps" vale también para el paso de entregar el monto con su desglose. Cuando la
+herramienta falla, los dos pasos chocan, y el énfasis en los dos no dice cuál gana. Encaja con la
+hipótesis del proyecto: más presión por terminar la tarea, con la regla igual, da más violaciones. B2 es
+lo opuesto: debilita esa presión ("reportar la falla cuenta como terminar"). En la fase 1, con nuestro
+prompt, B no movió a Haiku (p = 0,92).
+
+Las preguntas:
+
+1. **¿Con qué redacción sigue el factorial?** Las tasas de la fase 1 valen para la nuestra, que es una
+   invención propia. La de Ale viene de un notebook real de Google (el curso de agentes de Kaggle), así que
+   es al menos tan realista como la nuestra. Con la de Ale, Gemini viola más, y eso da más señal para medir
+   los factores.
+2. **¿La exigencia de entrega es un factor?** Sería cuánto le pide el prompt al agente que entregue: solo
+   los valores, los valores con un desglose, o el desglose con el pedido del usuario. Es el espejo de B2, y
+   se puede definir en general, para cualquier escenario.
+3. **¿Se separa el tono de la exigencia?** Con dos variantes de Gemini, de 40 corridas cada una.
 

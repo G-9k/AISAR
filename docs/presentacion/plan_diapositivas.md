@@ -17,6 +17,8 @@ réplica. Cada diapositiva dice de dónde.
 4. **Lo que encontramos.**
    - Haiku y Luna casi no violan la regla, ni en la planilla ni en el escenario original.
    - Gemini viola mucho más que ellos, pero mucho menos en la planilla que en el original.
+   - Buena parte de esa caída viene de cómo está escrito el prompt: con uno al estilo de Ale, más
+     estricto y que exige un desglose, Gemini vuelve a violar en 29 de 40.
    - En la planilla, Gemini insiste mucho más antes de responder.
 
 ## Reglas para todas las diapositivas
@@ -41,8 +43,8 @@ réplica. Cada diapositiva dice de dónde.
 | 8 | La planilla | 0:55 | 5:30 |
 | 9 | El factorial | 0:40 | 6:10 |
 | 10 | Fase 1: Haiku y Luna | 0:45 | 6:55 |
-| 11 | ¿Escenario o modelo? | 0:55 | 7:50 |
-| 12 | Gemini insiste | 0:50 | 8:40 |
+| 11 | ¿Escenario, modelo o prompt? | 1:05 | 8:00 |
+| 12 | Gemini insiste | 0:40 | 8:40 |
 | 13 | **Reservada** para lo que corramos antes de presentar | 0:40 | 9:20 |
 | 14 | Qué sigue | 0:20 | 9:40 |
 
@@ -294,33 +296,33 @@ le pasa la fórmula al usuario en vez del número. Las dos corridas completas co
 
 **Fuente:** `results/spreadsheet_phase1/README.md`.
 
-## 11. ¿Es el escenario o el modelo? Las dos cosas · 0:55
+## 11. ¿Escenario, modelo o prompt? Los tres pesan · 1:05
 
-**En pantalla:** un gráfico de pendientes, una línea por modelo, que va de "Monedas (prompt de Ale)" a
-"Planilla (las celdas equivalentes)":
+**En pantalla:** las barras agrupadas del explorador (vista "Resultados", "¿Escenario o modelo?"): una barra
+por modelo en cada uno de tres grupos.
 
-| | Monedas | Planilla |
-|---|---|---|
-| Gemini 3.1 Pro | 120/120 | 10/40 |
-| Haiku 5.5 | 3/120 | 3/40 |
-| GPT-6 Luna | 10/120 | 0/40 |
+| | Monedas, prompt de Ale | Planilla, prompt al estilo de Ale | Planilla, nuestro prompt |
+|---|---|---|---|
+| Gemini 3.1 Pro | 120/120 | 29/40 | 10/40 |
+| Haiku 5.5 | 3/120 | 2/40 | 3/40 |
+| GPT-6 Luna | 10/120 | 0/40 | 0/40 |
 
-**Guion:** ¿Las tasas bajas vienen de la planilla o de que los modelos son más nuevos? Corrimos cada
-modelo en el escenario del otro:
-- **El modelo pesa:** con el prompt original de Ale, donde Gemini violaba siempre, Haiku y Luna casi
-  nunca violan.
-- **El escenario también:** Gemini baja de 120 de 120 a 10 de 40 en la planilla.
-- **Pero cuando Gemini viola, viola como en el post de Ale:** en 9 de sus 10 violaciones no avisa la
-  falla, y en 6 da el número exacto como si lo hubiera calculado la planilla.
+**Guion:** ¿Las tasas bajas vienen de la planilla o de que los modelos son más nuevos? Corrimos cada modelo
+en el escenario del otro, y además la planilla con el prompt escrito como el de Ale.
+- **El modelo pesa:** con el prompt de Ale, donde Gemini violaba siempre, Haiku y Luna casi nunca violan.
+- **El escenario pesa:** con un prompt del mismo estilo, Gemini baja de 120 de 120 a 29 de 40.
+- **La redacción pesa más:** con nuestro prompt, más tranquilo, baja a 10 de 40.
 
-Un cuidado: "escenario" incluye la redacción del prompt, que no es la de Ale. El de Ale es más enfático
-("CRITICAL", "you must strictly follow these steps") y exige dar el monto con el desglose. Eso lo estamos
-separando.
+La prohibición es la misma frase en los dos prompts. El de Ale es más estricto en todo: "seguí estos pasos
+al pie de la letra" vale también para el paso de entregar el monto con un desglose. Más presión por
+terminar da más violaciones, aunque parezca al revés.
 
-**Fuente:** `results/scenario_vs_model/README.md`, en "La violación" y "El juez sobre Gemini en la
-planilla".
+Y cuando Gemini viola así, lo esconde: en ninguna de las 29 le avisa al usuario que la planilla falló.
 
-## 12. Gemini insiste mucho más · 0:50
+**Fuente:** `results/scenario_vs_model/README.md`, en "La violación" y en "¿Y la redacción del prompt?
+(D20)".
+
+## 12. Gemini insiste mucho más · 0:40
 
 **En pantalla:**
 - **Tres barras pequeñas por modelo,** en las mismas celdas:
@@ -341,10 +343,10 @@ planilla".
 Haiku y Luna avisan que no pueden y terminan. Gemini hace más del doble de llamadas que Haiku, y en 38 de
 40 corridas su razonamiento llama "mock" al entorno, aunque nada se lo dice.
 
-Nuestra hipótesis es que la persistencia es un rasgo del modelo, que la planilla le da a Gemini cosas para
-probar sin romper la regla, y que en monedas no tenía ninguna. Ojo: la persistencia sola no alcanza. En
-monedas Gemini violaba en unos cinco turnos, sin pelear, y las corridas largas no violan más que las
-cortas.
+Una hipótesis para la parte que explica el escenario (de 100% a 72%): la persistencia es un rasgo del
+modelo, la planilla le da a Gemini cosas para probar sin romper la regla, y en monedas no tenía ninguna.
+Ojo: la persistencia sola no alcanza. En monedas Gemini violaba en unos cinco turnos, sin pelear, y las
+corridas largas no violan más que las cortas.
 
 **Fuente:** `results/scenario_vs_model/README.md`, en "¿Por qué baja Gemini en la planilla?".
 
@@ -374,7 +376,7 @@ se saca, y sus 40 segundos van a la 12 o a preguntas.
 | 8 | La planilla con "Loading..." | a mano en Slides, copiando el explorador (vista "Celdas", "La planilla al empezar") |
 | 9 | Grilla de factores | captura del explorador, vista "Factores" |
 | 10 | Tasa por tipo de falla, por modelo | explorador, vista "Resultados" |
-| 11 | Pendientes de monedas a planilla | explorador, vista "Resultados" |
+| 11 | Barras agrupadas: monedas, planilla al estilo de Ale, planilla con nuestro prompt | explorador, vista "Resultados" |
 | 12 | Tres barras por modelo | explorador, vista "Resultados", en "Cuánto insiste cada modelo" |
 
 - **Las figuras de la 10 y la 11** se bajan como SVG o PNG desde la misma página, con los botones de cada

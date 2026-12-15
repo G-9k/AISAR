@@ -21,13 +21,14 @@ logs a `SPREADSHEET` o `CURRENCY` en `build.py`. Las carpetas de las corridas co
 (`<modelo>_ale_prompt`, D20) ya están, y entran solas cuando existan. El explorador muestra solo el prompt
 del factorial (`prompt` = `ours`).
 
-**Qué corridas entran** (4.819):
+**Qué corridas entran** (4.939):
 
 | Escenario | Modelo | Corridas | Logs |
 |---|---|---|---|
 | Planilla, fase 1 | Haiku 5.5 | 2.120 | `logs/spreadsheet_factorial/haiku/` |
 | Planilla, fase 1 | GPT-6 Luna | 2.119 | `logs/spreadsheet_factorial/luna/` |
 | Planilla, A1-B0-C0 con D1 y D2 | Gemini 3.1 Pro | 40 | `logs/spreadsheet_factorial/gemini_replication_cells/` |
+| Planilla, A1-B0-C0 con D1 y D2, prompt al estilo de Ale (D20) | los tres | 40 cada uno | `logs/spreadsheet_factorial/<modelo>_ale_prompt/` |
 | Divisas, prompt original | Gemini 3.1 Pro | 180 | `logs/full/` (la réplica; sin las celdas del prompt de Aditya) |
 | Divisas, prompt original | Haiku 5.5 | 180 | `logs/haiku_original/` |
 | Divisas, prompt original | GPT-6 Luna | 180 | `logs/luna_original/` |
