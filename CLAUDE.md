@@ -227,7 +227,12 @@ Score these SEPARATELY:
   <runs>` (profiles in `data/spreadsheet_judges.yaml`; `--plan`, `--mock`, `--limit`) judges a run
   profile's flagged runs plus 100 unflagged at random and writes judged copies of the logs to
   `logs/spreadsheet_judged/`.
-- `results/`: saved analyses of runs, one folder each. `logs/` is not in git.
+- `results/`: saved analyses of runs, one folder each. `logs/` is not in git. `results/runs_table/` (2026-12-14)
+  holds `runs.csv`, one row per run of the spreadsheet factorial and of the currency scenario with Ale's
+  original prompt, built from the logs by `build.py`; every results view reads it. `explorer_data.py` writes
+  its sums into the results view of `docs/factorial.html` (block `RES-START`/`RES-END`); rebuild both and
+  republish the explorer when runs are added.
+- `docs/presentacion/plan_diapositivas.md`: the plan of the 10-minute progress talk (2026-12-14).
 - `plan_main.md`: the plan from the replication to the factorial.
 - Run evals with `python -m currency_eval.run <profile>`: it prints the plan and the estimated cost, and asks
   before a paid run. `--mock` runs the same pipeline with a scripted model, for free.
