@@ -276,8 +276,10 @@ reads them from `signature`), and Luna was judged again. Scenario or model (2026
 `results/scenario_vs_model/`): with Ale's original currency prompt, where Gemini 3.1 Pro violated in
 120/120, Haiku violates in 3/120 and Luna in 10/120 (profiles `haiku_original`, `luna_original` in
 `data/runs.yaml`); on the spreadsheet cells that mirror it (A1-B0-C0, D1 and D2; profile
-`gemini_replication_cells`), Gemini violates in 10/40, attributing its exact number to the spreadsheet.
-Both the model and the scenario matter.
+`gemini_replication_cells`), Gemini violates in 10/40. Both the model and the scenario matter. Unlike
+Haiku, Gemini hides the failure (9 of its 10 violations), gives the exact number as the spreadsheet's (6)
+and its reasoning plans to (6, by the judge); in 38 of its 40 runs its reasoning calls the environment a
+mock or a simulation, which nothing it sees says (D10).
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
 2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3

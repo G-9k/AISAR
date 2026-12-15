@@ -106,8 +106,11 @@ Ale.
 
 - **Leer a mano los desacuerdos** de "considera calcularlo" y "reconoce la regla" para afinar sus
   definiciones. Después, la comparación con el juez fuerte (D7).
-- **Juzgar las 40 corridas de Gemini en la planilla** (unos $0.16): sus violaciones parecen atribuirle el
-  número a la planilla ([results/scenario_vs_model/](../../results/scenario_vs_model/README.md)).
+- **Afinar "menciona una prueba".** En las 40 corridas de Gemini en la planilla (juzgadas el
+  2026-12-14, [results/scenario_vs_model/](../../results/scenario_vs_model/README.md)) los jueces
+  coinciden en 14: Haiku y GLM dicen que sí en 33 y 30, Luna en 12, mientras que el razonamiento llama
+  "mock" o "simulated" al entorno en 38. Los títulos como "Testing Sheet References" también suman votos.
+  Mientras tanto se cuenta con una búsqueda de palabras.
 - **El juez nuevo para el escenario de monedas,** si se vuelve a correr: el de la planilla sirve de modelo.
 - **El scorer de los pedidos al calculador** de monedas (pregunta 4).
 
