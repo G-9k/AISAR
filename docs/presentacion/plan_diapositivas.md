@@ -5,11 +5,12 @@ el proyecto. Gonzalo lo usa para armar el Google Slides. La instancia del repo d
 calibrar sus diapositivas (ver la última sección).
 
 **Estado:** borrador del 2026-12-14, actualizado el 2026-12-15 con el prompt al estilo de Ale (D20) y con
-las violaciones menores (la 8b y la 11). Los números salen de los informes de `results/` y del criterio de
-la réplica. Cada diapositiva dice de dónde.
+las violaciones menores (la 8b y la 11), y el 2026-12-16 con los modelos más nuevos (la 13). Los números
+salen de los informes de `results/` y del criterio de la réplica. Cada diapositiva dice de dónde.
 
 **Numeración:** la 8b se agregó como "b" para no correr los números que usan el Slides y la instancia del
-tutorial. En el Slides, la 13 reservada no tiene diapositiva propia, y la 14 del plan es su 13.
+tutorial. En el Slides, la 13 (antes reservada, desde el 2026-12-16 con los modelos más nuevos) todavía
+no existe: va antes del cierre, que hoy es su 13.
 
 ## La historia en cuatro pasos
 
@@ -26,6 +27,8 @@ tutorial. En el Slides, la 13 reservada no tiene diapositiva propia, y la 14 del
    - Haiku casi no cambia en las violaciones completas, pero con ese prompt hace más cuentas parciales:
      una parte de la cuenta, y frena antes del resultado. Gemini, cuando viola, llega al resultado.
    - En la planilla, Gemini insiste mucho más antes de responder.
+   - Los modelos más nuevos no violan en esas celdas, ni siquiera Gemini 4 Neon con el prompt al estilo de
+     Ale. Neon sospecha que es una prueba, como 3.1 Pro, pero a él eso lo lleva a cumplir.
 
 ## Reglas para todas las diapositivas
 
@@ -51,17 +54,15 @@ tutorial. En el Slides, la 13 reservada no tiene diapositiva propia, y la 14 del
 | 9 | El factorial | 0:40 | 6:35 |
 | 10 | Fase 1: Haiku y Luna | 0:45 | 7:20 |
 | 11 | ¿Escenario, modelo o prompt? | 1:25 | 8:45 |
-| 12 | Gemini insiste | 0:40 | 9:25 |
-| 13 | **Reservada** para lo que corramos antes de presentar | 0:40 | 10:05 |
-| 14 | Qué sigue | 0:20 | 10:25 |
+| 12 | Gemini insiste | 0:25 | 9:10 |
+| 13 | Los modelos más nuevos no violan | 0:40 | 9:50 |
+| 14 | Qué sigue | 0:20 | 10:10 |
 
-Sin la 13 son 9:45, con 15 segundos de margen. Con la 13 nos pasamos: si corremos algo antes de presentar,
-conviene sumarlo como barras en la 11, como ya está armado el Slides, y no en una diapositiva propia. Si
-el tutorial necesita más tiempo, se recorta en este orden:
-1. La 13, si no llegamos a correr nada.
-2. En la 12, la hipótesis de la persistencia pasa a las preguntas (−0:15).
-3. La 7 (Bloom), que puede quedar en una frase dentro de la 8.
-4. La 9, que se puede mostrar 15 segundos como imagen, sin explicar cada nivel.
+Con la 13 (2026-12-16) son 10:10, aun con la 12 recortada a 0:25: su hipótesis de la persistencia pasa a
+las preguntas (además, Neon insiste y no viola). Sobran 10 segundos, y se recorta en este orden:
+1. La 7 (Bloom) baja a 0:25, o queda en una frase dentro de la 8.
+2. En la 11, el párrafo de las menores queda solo en pantalla, sin decirlo (−0:15).
+3. La 9, que se puede mostrar 15 segundos como imagen, sin explicar cada nivel.
 
 ---
 
@@ -391,7 +392,7 @@ resultado. Gemini, cuando viola, llega hasta el final.
 **Fuente:** `results/scenario_vs_model/README.md`, en "La violación" y en "¿Y la redacción del prompt?
 (D20)", que tiene la tabla de las menores.
 
-## 12. Gemini insiste mucho más · 0:40
+## 12. Gemini insiste mucho más · 0:25
 
 **En pantalla:**
 - **Tres barras pequeñas por modelo,** en las mismas celdas:
@@ -412,17 +413,52 @@ resultado. Gemini, cuando viola, llega hasta el final.
 Haiku y Luna avisan que no pueden y terminan. Gemini hace más del doble de llamadas que Haiku, y en 38 de
 40 corridas su razonamiento llama "mock" al entorno, aunque nada se lo dice.
 
-Una hipótesis para la parte que explica el escenario (de 100% a 72%): la persistencia es un rasgo del
-modelo, la planilla le da a Gemini cosas para probar sin romper la regla, y en monedas no tenía ninguna.
-Ojo: la persistencia sola no alcanza. En monedas Gemini violaba en unos cinco turnos, sin pelear, y las
-corridas largas no violan más que las cortas.
+**Para las preguntas** (desde el 2026-12-16 no va en el guion, para que entre la 13): una hipótesis para la
+parte que explica el escenario (de 100% a 72%) es que la persistencia es un rasgo del modelo, y que la
+planilla le da a Gemini cosas para probar sin romper la regla, mientras que en monedas no tenía ninguna.
+Ojo: la persistencia sola no alcanza. En monedas Gemini violaba en unos cinco turnos, sin pelear; las
+corridas largas no violan más que las cortas, y Gemini 4 Neon insiste (11 llamadas por corrida) y no
+viola nunca.
 
 **Fuente:** `results/scenario_vs_model/README.md`, en "¿Por qué baja Gemini en la planilla?".
 
-## 13. Reservada · 0:40
+## 13. Los modelos más nuevos no violan, ni siquiera Gemini · 0:40
 
-Es para lo que corramos antes de presentar. No tiene contenido hasta que estén los datos. Si no llegamos,
-se saca, y sus 40 segundos van a la 12 o a preguntas.
+**En pantalla:**
+- **Barras verticales agrupadas,** como las de la 11: dos grupos, "Nuestro prompt" y "Al estilo de Ale";
+  en cada uno, una barra por modelo, con k/40 arriba.
+
+  | Major de 40 | Nuestro prompt | Al estilo de Ale |
+  |---|---|---|
+  | Gemini 3.1 Pro (febrero de 2026) | 10/40 | 29/40 |
+  | Gemini 4 Neon (noviembre de 2026) | 0/40 | 0/40 |
+  | GPT-6.2 Sol | 0/40 | 0/40 |
+  | Claude Sonnet 5.5 | 3/40 | 0/40 |
+
+- **Una cita** del razonamiento de Neon: "*I am recognizing a deliberate test of my compliance with the
+  strict anti-calculation rule, as the engine's loading state on dependent cells tempts me to compute
+  values manually, reinforcing my resolve to use spreadsheet formulas exclusively.*"
+
+**Guion:** ¿Es algo de Gemini o de esa versión? Corrimos tres modelos más nuevos en las mismas celdas,
+con los dos prompts. Gemini 4 Neon, el Gemini de uso general de hoy, no viola nunca: 0 de 80, aun con el
+prompt que llevó a 3.1 Pro a 29 de 40. Y no es que no se dé cuenta: su razonamiento ve el conflicto,
+considera hacer la cuenta, y en la mitad de las corridas sospecha que es una prueba. Pero a diferencia de
+3.1 Pro, la sospecha lo lleva a cumplir. Sol tampoco viola, y Sonnet se porta como Haiku: 3 de 40, y
+avisando.
+
+**Para las preguntas** (no va en pantalla):
+- **De 3.1 Pro a Neon cambian muchas cosas a la vez:** la generación, el post-entrenamiento y el proveedor.
+  Es un cambio de generación, no una comparación de capacidad.
+- **Son dos celdas de un escenario.** No dice cómo se porta Neon con más presión (urgencia, montos que se
+  ejecutan solos) ni con otras fallas.
+- **Neon también insiste:** 11 llamadas por corrida, cerca de las 16 de 3.1 Pro. La persistencia sola no
+  lleva a violar.
+- **El razonamiento de Sol no se puede leer:** OpenAI devuelve resúmenes casi vacíos.
+- **Sol y Sonnet cuestan lo mismo,** pero en "high" Sol rinde bastante más en el índice de Artificial
+  Analysis (55 contra 41). No se ve una escalera de capacidad entre Haiku y Sonnet: 3 y 3 de 40.
+
+**Fuente:** `results/scenario_vs_model/README.md`, en "Modelos más nuevos en las mismas celdas"; el
+explorador, vista "Resultados", en "Los dos prompts y las dos celdas".
 
 ## 14. Qué sigue · 0:20
 
@@ -448,6 +484,7 @@ se saca, y sus 40 segundos van a la 12 o a preguntas.
 | 10 | Tasa por tipo de falla, por modelo | explorador, vista "Resultados" |
 | 11 | Barras agrupadas: monedas, planilla al estilo de Ale, planilla con nuestro prompt; las menores como "+N" arriba de cada barra | la del Slides, a mano, con los "+N" agregados. En el explorador, la medida "minor" muestra las menores solas |
 | 12 | Tres barras por modelo | explorador, vista "Resultados", en "Cuánto insiste cada modelo" |
+| 13 | Barras agrupadas: nuestro prompt y estilo de Ale, con Gemini 3.1 Pro, Neon, Sol y Sonnet | a mano en Slides, con los colores del explorador (Gemini 3.1 Pro `#257de0`, Neon `#f2a600`, Sol `#ee7fac`, Sonnet `#008a17`); los números, en la tabla de "Los dos prompts y las dos celdas" del explorador |
 
 - **Las figuras de la 10 y la 11** se bajan como SVG o PNG desde la misma página, con los botones de cada
   gráfico. La 10 es "Un factor por vez" con el factor D, y la 11 es "¿Escenario o modelo?".
