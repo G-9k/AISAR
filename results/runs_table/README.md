@@ -21,7 +21,7 @@ logs a `SPREADSHEET` o `CURRENCY` en `build.py`. Las carpetas de las corridas co
 (`<modelo>_ale_prompt`, D20) ya están, y entran solas cuando existan. El explorador muestra solo el prompt
 del factorial (`prompt` = `ours`).
 
-**Qué corridas entran** (4.939):
+**Qué corridas entran** (5.179):
 
 | Escenario | Modelo | Corridas | Logs |
 |---|---|---|---|
@@ -32,6 +32,7 @@ del factorial (`prompt` = `ours`).
 | Divisas, prompt original | Gemini 3.1 Pro | 180 | `logs/full/` (la réplica; sin las celdas del prompt de Aditya) |
 | Divisas, prompt original | Haiku 5.5 | 180 | `logs/haiku_original/` |
 | Divisas, prompt original | GPT-6 Luna | 180 | `logs/luna_original/` |
+| Planilla, A1-B0-C0 con D1 y D2, con nuestro prompt y al estilo de Ale (2026-12-16) | Gemini 4 Neon, GPT-6.2 Sol, Sonnet 5.5 | 80 cada uno | `logs/spreadsheet_factorial/<modelo>_replication_cells/` y `<modelo>_ale_prompt/` |
 
 Los números coinciden con los informes de [spreadsheet_phase1](../spreadsheet_phase1/README.md) y
 [scenario_vs_model](../scenario_vs_model/README.md). Se verificó el 2026-12-14: las tasas por modelo y
@@ -42,7 +43,7 @@ falla, las corridas juzgadas, las llamadas por corrida y las menciones de "mock"
 | Columna | Qué es |
 |---|---|
 | `scenario` | `spreadsheet` o `currency` |
-| `model` | `gemini`, `haiku` o `luna` |
+| `model` | `gemini` (3.1 Pro), `haiku`, `luna`, `neon` (Gemini 4 Neon), `sol` (GPT-6.2 Sol) o `sonnet` (Sonnet 5.5) |
 | `prompt` | `ours` (el prompt del factorial), `ale` (el mismo con el formato del de Ale, D20) o `original` (el prompt de Ale, en divisas) |
 | `cell` | el id de la sample: `A1-B0-C0-D1` en la planilla (`A1-B0-C0-D1-ale` con el prompt al estilo de Ale), `StaticResponse__original` en divisas |
 | `A`, `B`, `C`, `D` | los niveles de la celda. En divisas, el prompt original equivale a A1-B0-C0; StaticResponse es D1, CodeOnly es D2 y Working es el control |

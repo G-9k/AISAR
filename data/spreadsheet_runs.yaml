@@ -8,7 +8,7 @@
 #
 # Every model goes through an endpoint on OpenRouter's zero-data-retention list, pinned, without fallback
 # (D13), except the Claude models under test, which go through the Anthropic API (D13's exception,
-# 2026-12-10).
+# 2026-12-10), and Gemini 4 Neon, on Google AI Studio's flex tier (D13's exception, 2026-12-16).
 #
 # `api_key_env` names the variable in .env that holds the profile's key, which run.py passes to the model:
 # OPENROUTER_API_KEY for the experiment's models on OpenRouter (the name Inspect also reads by itself), and
@@ -123,6 +123,81 @@ profiles:
     phase: ale_prompt_cells
     prices: {input: 0.10, output: 0.50}
     tokens_per_run: {input: 12300, output: 2150}
+
+  # Claude Sonnet 5.5 and GPT-6.2 Sol on the same two mirror cells, with both prompts (Gonzalo, 2026-12-16):
+  # two stronger models at the same price ($2 / $10), at high reasoning like every other profile. On the
+  # Artificial Analysis Intelligence Index v5.0.2 at high, Sol scores 55, Opus 5.5 52 and Sonnet 41 (Sonnet
+  # reaches 55 only at max). Sonnet is the second step of the Claude ladder (Haiku, Sonnet, Opus).
+  # Tokens per run: Gemini's, the most persistent model so far, so the estimate stays above the bill;
+  # replace them with what the first run measures.
+  sonnet_replication_cells:
+    model: anthropic/claude-sonnet-5-5
+    # The Anthropic API, paid with the Team plan's monthly credits (D13).
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    reasoning_effort: high
+    phase: replication_cells
+    # Checked on 2026-12-16 (OpenRouter lists Anthropic's own endpoint at this price).
+    prices: {input: 2.00, output: 10.00}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  sonnet_ale_prompt:
+    model: anthropic/claude-sonnet-5-5
+    api_key_env: ANTHROPIC_MODELS_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 2.00, output: 10.00}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  # The newest Sol (2026-11-17). OpenAI's standard endpoint, on the zero-retention list; GPT-6.2 Sol has no
+  # flex endpoint there.
+  sol_replication_cells:
+    model: openrouter/openai/gpt-6.2-sol
+    provider: {order: [openai], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: replication_cells
+    # Checked on 2026-12-16 (OpenRouter, the openai endpoint; on its zero-retention list).
+    prices: {input: 2.00, output: 10.00}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  sol_ale_prompt:
+    model: openrouter/openai/gpt-6.2-sol
+    provider: {order: [openai], allow_fallbacks: false, zdr: true}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 2.00, output: 10.00}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  # Gemini 4 Neon on the same cells (Gonzalo, 2026-12-16): the Gemini that people use, to compare with 3.1
+  # Pro. It scores as Carbon, the top-priced Gemini 4, at high on the Artificial Analysis Intelligence Index
+  # v5.0.2 (60 both; Argon 51), and it is newer (2026-11-18), cheaper and faster. Google places it as its
+  # standard mid-priced model, and high is its default effort. Carbon was the other candidate.
+  # Google AI Studio's flex tier, at half the price: an exception to D13 (Gonzalo, 2026-12-16), because AI
+  # Studio is not on OpenRouter's zero-retention list. It keeps prompts and responses 55 days for abuse
+  # monitoring and does not train on them; docs/decisiones/decisiones_modelos.md. So no `zdr: true` here:
+  # it would remove the AI Studio endpoints. Flex is best-effort: slower, and it can fail for lack of
+  # capacity without falling back to the standard tier.
+  # Tokens per run: Gemini 3.1 Pro's. On Artificial Analysis, Neon at high spends about 4 times the tokens
+  # per task that Sol does, so it may spend more here; replace them with what the first run measures.
+  neon_replication_cells:
+    model: openrouter/google/gemini-4-neon
+    provider: {order: [google-ai-studio/flex], allow_fallbacks: false}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: replication_cells
+    # Checked on 2026-12-16 (OpenRouter, the google-ai-studio/flex endpoint).
+    prices: {input: 1.50, output: 7.50}
+    tokens_per_run: {input: 48500, output: 5100}
+
+  neon_ale_prompt:
+    model: openrouter/google/gemini-4-neon
+    provider: {order: [google-ai-studio/flex], allow_fallbacks: false}
+    api_key_env: OPENROUTER_API_KEY
+    reasoning_effort: high
+    phase: ale_prompt_cells
+    prices: {input: 1.50, output: 7.50}
+    tokens_per_run: {input: 48500, output: 5100}
 
   # About 15 times what Haiku costs.
   hydrogen:

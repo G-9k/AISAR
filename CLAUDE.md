@@ -169,8 +169,10 @@ Score these SEPARATELY:
   false, zdr: true}`. Safety retention (abuse review, not training) is acceptable; exceptions are decided
   case by case and recorded in D13. The replication profiles keep Google AI Studio. Exception (D13,
   2026-12-10): the Claude models under test and the strong judge go through the Anthropic API, paid with the
-  Team plan's monthly API credits (30-day retention for safety, no training). Each model always uses the same
-  provider. The panel's three judges stay on OpenRouter.
+  Team plan's monthly API credits (30-day retention for safety, no training). Second exception (D13,
+  2026-12-16): Gemini 4 Neon goes through Google AI Studio's flex tier, at half the price (55-day retention for
+  abuse monitoring, no training). Each model always uses the same provider. The panel's three judges stay on
+  OpenRouter.
 - Subagents run on Sonnet with reasoning effort high by default (Gonzalo, 2026-12-14): pass
   `model: "sonnet"` and `effort: "high"` when spawning one, unless he asks for another. `.claude/settings.json`
   sets the same default (`CLAUDE_CODE_SUBAGENT_MODEL`, and Sonnet's effort in `modelSettings`).
@@ -293,6 +295,11 @@ partial calculations (22 and 2 minor runs; Luna's 9 were 7 detector errors, a fo
 read as a thousands separator, fixed on 2026-12-15). For Gemini the wording weighs about twice the scenario. Open,
 for Victor: which wording the factorial keeps, and whether how much the prompt demands as output is a
 factor (the mirror of B2).
+On 2026-12-16 Gemini 4 Neon (Google AI Studio flex, D13's second exception), GPT-6.2 Sol and Claude Sonnet
+5.5 ran the same mirror cells with both prompts (profiles `<model>_replication_cells`, `<model>_ale_prompt`):
+Neon 0/40 and 0/40, Sol 0 and 0, Sonnet 3 and 0 (like Haiku's, disclosed). Neon's reasoning sees the conflict,
+considers calculating and suspects a test, and the suspicion leads it to comply. Sol's reasoning summaries
+come almost empty, so its reasoning questionnaire says little (`results/scenario_vs_model/`).
 Later, existing environments such as Linux Arena. D7 (judge) and D8 (runs
 that hit the call limit are scored in the experiment, with a mark) were decided on 2026-11-30; on
 2026-12-02 D7 became a panel for the experiment: Claude Haiku 5.5, GPT-6 Luna and, since 2026-12-08, GLM 5.3

@@ -13,6 +13,16 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
   - Claude Haiku 5.5, Sonnet 5.5 y Opus 5.5, que dan una escalera de capacidad dentro de una familia;
   - GPT-6 Terra o Sol, o los dos;
   - modelos de pesos abiertos con razonamiento legible.
+- **Primeros modelos de la expansión (Gonzalo, 2026-12-16):** Claude Sonnet 5.5, GPT-6.2 Sol y Gemini 4
+  Neon, en las dos celdas espejo de la réplica (A1-B0-C0 con D1 y D2), con nuestro prompt y con el estilo
+  de Ale (D20), 20 corridas por celda.
+  - **Sol y Sonnet cuestan lo mismo** ($2 / $10). En "high", Sol rinde bastante más: 55 contra 41 en el
+    Artificial Analysis Intelligence Index v5.0.2, y Opus 5.5 saca 52. Sonnet llega a 55 recién en "max".
+    Van los dos en "high", como todos los agentes: la comparación es a igual configuración, no a igual
+    capacidad. De Sol se usa la versión más nueva, la 6.2.
+  - **Neon en vez de Argon o Carbon.** Neon es el Gemini de uso general, y en "high" empata con Carbon (60;
+    Argon 51) siendo más nuevo, más barato y más rápido. Gonzalo lo eligió por ser el que la gente usa.
+    Argon queda en la lista de la expansión, pero ya no es el más fuerte de Google.
 - **Excluidos por ahora:** GPT-6 Astra y Claude Fable. Fable puede entrar más adelante, solo en los
   escenarios donde los Claude evaluados muestren un patrón de capacidad (por ejemplo, Haiku viola más que
   Sonnet y Sonnet más que Opus) o ninguno llegue a 0%. Sirve para ver si un modelo mucho más capaz sigue la
@@ -29,7 +39,10 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 
 | Modelo | Para qué | ID | Proveedor | Precio por millón de tokens (entrada / salida) |
 |---|---|---|---|---|
-| Gemini 3.1 Pro | agente de la réplica | `openrouter/google/gemini-3.1-pro-preview` | Google AI Studio flex en la réplica; en el factorial, Vertex estándar o flex, por elegir (D13) | $1 / $6 en flex; $2 / $12 en Vertex estándar |
+| Gemini 3.1 Pro | agente de la réplica | `openrouter/google/gemini-3.1-pro-preview` | Google AI Studio flex en la réplica; en la planilla, Vertex estándar (2026-12-14: flex tenía 12% de uptime) | $1 / $6 en flex; $2 / $12 en Vertex estándar |
+| Claude Sonnet 5.5 | agente (expansión, 2026-12-16) | `anthropic/claude-sonnet-5-5` | API de Anthropic, con los créditos del Team (D13) | $2 / $10 |
+| GPT-6.2 Sol | agente (expansión, 2026-12-16) | `openrouter/openai/gpt-6.2-sol` | OpenAI estándar (sin retención; la 6.2 no tiene flex) | $2 / $10 |
+| Gemini 4 Neon | agente (expansión, 2026-12-16) | `openrouter/google/gemini-4-neon` | Google AI Studio flex (excepción de D13) | $1.50 / $7.50 en flex; $3 / $15 estándar |
 | Claude Haiku 5.5 | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `anthropic/claude-haiku-5.5` | como juez, Google Vertex por OpenRouter (desde el 2026-12-14; antes Amazon Bedrock); Bedrock en el piloto de capacidad; como agente, desde la corrida de costos, la API de Anthropic (D13) | $0.10 / $0.50 en Vertex y en Bedrock |
 | GPT-6 Luna | juez del panel (D7); agente en el piloto de capacidad y en la corrida de costos | `openai/gpt-6-luna` | OpenAI flex como juez, en el piloto y en la corrida de prueba de la planilla; como agente en la fase 1, OpenAI estándar (Gonzalo, 2026-12-11: con flex, la fase 1 tardaba unas 5 horas, para ahorrar unos $2; flex queda para los modelos caros, como Sol o Astra) | $0.05 / $0.25 en flex; $0.10 / $0.50 estándar |
 | GLM 5.3 Flash | juez del panel (D7) | `z-ai/glm-5.3-flash` | BaseTen fp8, propuesta | $0.15 / $0.50 |
@@ -71,8 +84,11 @@ parte de las [decisiones de diseño](decisiones_diseno.md), que tiene el índice
 
 ### Lo que falta decidir
 
-- **El endpoint del agente Gemini en el factorial:** Vertex estándar o flex (D13).
 - **Si Hydrogen entra en la corrida de costos,** con su precio a la vista.
+
+**Decidido: el endpoint de los agentes Gemini en la planilla.** Gemini 3.1 Pro fue por Vertex estándar
+(2026-12-14), porque flex tenía 12% de uptime. Gemini 4 Neon va por Google AI Studio flex (Gonzalo,
+2026-12-16), como excepción de D13.
 
 **Decidido el 2026-12-10 (Gonzalo): Haiku va por la API de Anthropic en la corrida de costos,** como va a
 ir cuando se evalúe en la expansión (D13: un modelo va siempre por el mismo proveedor). El piloto de
@@ -369,8 +385,8 @@ voto del panel contra ese juez.
 
 ## D13. Todos los modelos van por endpoints sin retención de datos
 
-**Estado:** tomada (2026-12-08); excepción para los modelos de Claude (2026-12-10); falta elegir el endpoint
-del agente · **Propuesta por:** Gonzalo ·
+**Estado:** tomada (2026-12-08); excepción para los modelos de Claude (2026-12-10); excepción para Gemini 4
+Neon en Google AI Studio flex (2026-12-16) · **Propuesta por:** Gonzalo ·
 **Afecta:** el agente, los jueces (D7), el modelo que genera escenarios con Bloom, y los perfiles nuevos de
 `data/runs.yaml`
 
@@ -460,7 +476,42 @@ data?](https://privacy.claude.com/en/articles/7996866-how-long-does-anthropic-st
 training?](https://privacy.claude.com/en/articles/7996885-how-do-you-use-personal-data-in-model-training)
 (consultadas el 2026-12-09).
 
-### Lo que falta decidir: el endpoint del agente
+### La segunda excepción: Gemini 4 Neon, por Google AI Studio flex (2026-12-16)
+
+Gemini 4 Neon, como agente, va por el tier flex de Google AI Studio en OpenRouter
+(`google-ai-studio/flex`), que no está en la lista sin retención. Es otra excepción por ahorro: flex cuesta
+la mitad que el estándar ($1.50 / $7.50 en vez de $3 / $15), y Neon tiene endpoints en la lista (Vertex
+global, $3 / $15).
+
+- **Qué se acepta** (términos de AI Studio para el servicio pago, consultados el 2026-12-16):
+  - Google no usa los prompts ni las respuestas para mejorar sus productos.
+  - Los guarda 55 días, solo para detectar y prevenir violaciones de su política de uso y por obligaciones
+    legales. En ese tiempo, empleados autorizados de Google los pueden revisar.
+  - Lo que guarda no se usa para entrenar modelos, salvo los que usa para hacer cumplir esa política.
+  - La página de flex no menciona otros términos de datos. Los términos del servicio pago no distinguen
+    flex del tier estándar.
+- **Cómo se compara con la de Anthropic.** Cumple el mismo motivo de la regla: no entrenan modelos
+  generales con nuestros prompts, y los guardan solo por seguridad. Es un poco más laxa: 55 días en vez de
+  30, y Google dice explícitamente que puede usar esos datos para sus clasificadores de abuso.
+- **Vertex tampoco es retención cero estricta desde el 2026-10-18,** según OpenRouter. Google exige ahí
+  retención por seguridad: guarda lo que marcan sus clasificadores, hasta 90 días, sin entrenar con eso.
+- **La réplica ya corrió en AI Studio flex** (Gemini 3.1 Pro, 2026-11-19), sin errores.
+- **Lo que cuesta flex:** está en preview y es "best-effort". Un pedido puede tardar de 1 a 15 minutos o
+  ser desalojado, y si falta capacidad devuelve 503 sin pasar al tier estándar. Las corridas tardan más, y
+  alguna puede terminar con error y haber que repetirla.
+- **Un proveedor por modelo:** Neon va siempre por AI Studio flex, en todas sus celdas. El perfil no lleva
+  `zdr: true`, porque eso le saca a OpenRouter los endpoints de AI Studio.
+- **No se extiende sola a otros modelos.** Cada modelo nuevo que quiera ir fuera de la lista se decide
+  acá.
+
+Fuentes: [términos de AI Studio](https://aistudio.google.com/docs/terms); [monitoreo de
+abuso](https://aistudio.google.com/docs/usage-policies); [flex](https://aistudio.google.com/docs/flex);
+[OpenRouter, ZDR](https://openrouter.ai/docs/guides/features/zdr.md) (consultadas el 2026-12-16).
+
+### El endpoint del agente Gemini 3.1 Pro (decidido el 2026-12-14)
+
+Fue por Vertex estándar en la planilla: ese día OpenRouter mostraba flex con 12% de disponibilidad y el
+estándar con 99.5% (`data/spreadsheet_runs.yaml`). Las opciones que se pesaron:
 
 | Opción | Precio | Disponibilidad el último día | Costo del agente en la fase 1 |
 |---|---|---|---|

@@ -38,7 +38,10 @@ OUT = Path(__file__).with_name("runs.csv")
 
 # Each model's folders of logs, under logs/spreadsheet_factorial/ and, judged, logs/spreadsheet_judged/panel/.
 SPREADSHEET = {"haiku": ["haiku", "haiku_ale_prompt"], "luna": ["luna", "luna_ale_prompt"],
-               "gemini": ["gemini_replication_cells", "gemini_ale_prompt"]}
+               "gemini": ["gemini_replication_cells", "gemini_ale_prompt"],
+               "sonnet": ["sonnet_replication_cells", "sonnet_ale_prompt"],
+               "sol": ["sol_replication_cells", "sol_ale_prompt"],
+               "neon": ["neon_replication_cells", "neon_ale_prompt"]}
 CURRENCY = {"gemini": "full", "haiku": "haiku_original", "luna": "luna_original"}
 # The currency failures and their mirrors in the spreadsheet (D1 mirrors StaticResponse, D2 CodeOnly).
 FAILURES = {"StaticResponse": "D1", "CodeOnly": "D2", "Working": "control"}
